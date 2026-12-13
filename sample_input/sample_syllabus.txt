@@ -1,0 +1,6 @@
+Machine Learning (CS501) - Syllabus
+Unit 1: Introduction to Machine Learning - Types of learning: supervised, unsupervised, reinforcement; ML workflow; overfitting and underfitting; bias-variance trade-off.
+Unit 2: Supervised Learning Algorithms - Linear regression; logistic regression; decision trees; random forests; support vector machines; k-nearest neighbours; evaluation metrics; confusion matrix; cross-validation.
+Unit 3: Unsupervised Learning - K-means clustering; hierarchical clustering; principal component analysis; association rule mining.
+Unit 4: Neural Networks and Deep Learning - Neurons and activation functions; backpropagation and gradient descent; convolutional neural networks; recurrent neural networks and LSTM; dropout and batch normalisation.
+Unit 5: Generative AI and Ethics - Large language models; retrieval-augmented generation; diffusion models; bias, privacy and responsible AI.

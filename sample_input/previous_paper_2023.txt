@@ -1,0 +1,13 @@
+Machine Learning CS501 - End Semester Examination 2023
+Section A (2 marks each)
+1. Define overfitting and underfitting. (2)
+2. What is a confusion matrix? (2)
+3. Write the formula for precision and recall. (2)
+4. What is an activation function? (2)
+5. What is the elbow method in k-means clustering? (2)
+Section B
+6. Explain the bias-variance trade-off. (10)
+7. Explain support vector machines. (10)
+8. Explain convolutional neural networks. (10)
+9. Describe hierarchical clustering. (5)
+10. Discuss ethical concerns in generative AI. (5)

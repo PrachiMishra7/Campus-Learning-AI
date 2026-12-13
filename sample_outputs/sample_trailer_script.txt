@@ -1,0 +1,27 @@
+TRAILER: ML Trailer
+Learn
+Duration: 15.0s
+
+Scene 1 (3.75s, crossfade)
+  On screen : Data Becomes Knowledge
+  Caption   : A short caption explaining the idea.
+  Visual    : network
+  Background: dark
+
+Scene 2 (3.75s, slide)
+  On screen : Supervised Learning
+  Caption   : A short caption explaining the idea.
+  Visual    : network
+  Background: dark
+
+Scene 3 (3.75s, fade)
+  On screen : Neural Networks
+  Caption   : A short caption explaining the idea.
+  Visual    : network
+  Background: dark
+
+Scene 4 (3.75s, crossfade)
+  On screen : Learn. Build. Lead.
+  Caption   : A short caption explaining the idea.
+  Visual    : network
+  Background: dark

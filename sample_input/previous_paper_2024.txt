@@ -1,0 +1,13 @@
+Machine Learning CS501 - End Semester Examination 2024
+Section A (2 marks each)
+1. Define overfitting. (2)
+2. What is the difference between supervised and unsupervised learning? (2)
+3. Write the formula for precision and recall. (2)
+4. What is the sigmoid function? (2)
+5. Define k-means clustering. (2)
+Section B
+6. Explain the bias-variance trade-off with a diagram. (10)
+7. Explain decision trees and random forests. (10)
+8. Explain backpropagation and gradient descent in neural networks. (10)
+9. Describe principal component analysis. (5)
+10. Explain retrieval-augmented generation and how it reduces hallucination. (5)
