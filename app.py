@@ -20,29 +20,89 @@ st.set_page_config(page_title="Campus Learning AI", page_icon="🎓", layout="wi
 
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
-.stApp { background: radial-gradient(1200px 600px at 10% -10%, #2b2a7a 0%, transparent 60%),
-         radial-gradient(900px 500px at 100% 0%, #4a1f8f 0%, transparent 55%), #0b1030; color: #e9ebff; }
-section[data-testid="stSidebar"] { background: linear-gradient(180deg,#0e1440,#1c1056); border-right: 1px solid #2d3280; }
-h1,h2,h3 { color:#fff !important; letter-spacing:-0.02em; }
-.hero { padding: 28px 32px; border-radius: 22px; background: linear-gradient(135deg,#3b4fe0 0%,#7a3fe0 100%);
-        box-shadow: 0 18px 40px rgba(60,40,200,.35); margin-bottom: 22px; }
-.hero h1 { margin:0 0 6px 0; font-size: 2.2rem; } .hero p { margin:0; color:#e4e6ff; font-size:1.05rem; }
-.mod-card { padding: 20px; border-radius: 20px; background: linear-gradient(160deg,#1a2160,#26186b);
-            border:1px solid #3a42a8; box-shadow: 0 10px 26px rgba(0,0,0,.35); min-height: 190px; transition: all .2s; }
-.mod-card:hover { transform: translateY(-4px); border-color:#8aa0ff; box-shadow: 0 16px 32px rgba(100,110,255,.3); }
-.mod-card .num { color:#9db0ff; font-weight:700; font-size:.8rem; letter-spacing:.08em; }
-.mod-card .ic { font-size: 2rem; } .mod-card h4 { margin:.3rem 0; color:#fff; } .mod-card p { color:#c6caf5; font-size:.9rem; }
-.stat { padding:16px; border-radius:16px; background:#151b55; border:1px solid #2f378f; text-align:center; }
-.stat b { font-size:1.8rem; color:#fff; display:block; } .stat span { color:#a9b2ff; font-size:.8rem; }
-.pagehead { padding:18px 24px; border-radius:18px; background:linear-gradient(135deg,#202a8f,#5a2fb8); margin-bottom:18px; }
-.pagehead h2 { margin:0; } .pagehead p { margin:2px 0 0; color:#dfe2ff; }
-.stButton>button, .stDownloadButton>button { border-radius: 12px; border:0; color:#fff; font-weight:600;
-        background: linear-gradient(135deg,#4f6bff,#8b45ff); box-shadow:0 6px 16px rgba(90,80,255,.35); }
-.stButton>button:hover, .stDownloadButton>button:hover { filter:brightness(1.12); transform: translateY(-1px); }
-div[data-testid="stExpander"], .stTabs [data-baseweb="tab-panel"] { border-radius: 14px; }
-.note { padding:10px 14px; border-left:4px solid #8b45ff; background:#161c58; border-radius:8px; color:#d6d9ff; font-size:.9rem; }
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+html, body, [class*="css"] { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+.stApp { background-color: #0b0d12; color: #f8fafc; }
+#MainMenu, footer { visibility: hidden; }
+header[data-testid="stHeader"] { background: transparent; }
+.block-container { padding-top: 1.75rem; padding-bottom: 3rem; max-width: 1200px; }
+section[data-testid="stSidebar"] { background-color: #10131a; border-right: 1px solid #1e2330; }
+h1, h2, h3, h4 { color: #f8fafc !important; letter-spacing: -0.025em; font-weight: 600; }
+
+.hero {
+    padding: 28px 32px;
+    border-radius: 12px;
+    background-color: #161922;
+    border: 1px solid #262b38;
+    margin-bottom: 24px;
+}
+.hero h1 { margin: 0 0 6px 0; font-size: 1.9rem; font-weight: 700; color: #ffffff !important; }
+.hero p { margin: 0; color: #9ca3af; font-size: 0.98rem; line-height: 1.5; }
+
+.mod-card {
+    padding: 20px;
+    border-radius: 12px;
+    background-color: #161922;
+    border: 1px solid #232734;
+    min-height: 175px;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.mod-card:hover { border-color: #3b82f6; background-color: #1a1e29; }
+.mod-card .num { color: #60a5fa; font-weight: 600; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.mod-card .ic { font-size: 1.6rem; margin: 6px 0 4px; }
+.mod-card h4 { margin: 4px 0 6px; color: #f9fafb; font-size: 1.05rem; }
+.mod-card p { color: #9ca3af; font-size: 0.88rem; line-height: 1.45; margin: 0; }
+
+.stat {
+    padding: 16px;
+    border-radius: 10px;
+    background-color: #161922;
+    border: 1px solid #232734;
+    text-align: left;
+}
+.stat b { font-size: 1.65rem; color: #f9fafb; display: block; font-weight: 600; }
+.stat span { color: #9ca3af; font-size: 0.8rem; }
+
+.pagehead {
+    padding: 18px 22px;
+    border-radius: 12px;
+    background-color: #161922;
+    border: 1px solid #232734;
+    border-left: 3px solid #3b82f6;
+    margin-bottom: 20px;
+}
+.pagehead h2 { margin: 0; font-size: 1.45rem; }
+.pagehead p { margin: 4px 0 0; color: #9ca3af; font-size: 0.92rem; }
+
+.stButton>button, .stDownloadButton>button {
+    border-radius: 8px;
+    border: 1px solid #2e3446;
+    background-color: #2563eb;
+    color: #ffffff;
+    font-weight: 500;
+    padding: 0.45rem 1rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.stButton>button:hover, .stDownloadButton>button:hover {
+    background-color: #1d4ed8;
+    border-color: #3b82f6;
+}
+
+div[data-testid="stExpander"], .stTabs [data-baseweb="tab-panel"] {
+    border-radius: 10px;
+}
+
+.note {
+    padding: 12px 16px;
+    border-left: 3px solid #3b82f6;
+    background-color: #161922;
+    border-top: 1px solid #232734;
+    border-right: 1px solid #232734;
+    border-bottom: 1px solid #232734;
+    border-radius: 8px;
+    color: #d1d5db;
+    font-size: 0.9rem;
+}
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -150,11 +210,12 @@ def page_home():
              ("MODULE 2", "📝", "AI Examination Predictor", "Analyse past papers + syllabus, see topic charts, get a practice paper.", PAGES[2]),
              ("MODULE 3", "🎨", "Visual Learning Studio", "Turn a document into a themed, accurately-typeset infographic.", PAGES[3]),
              ("MODULE 4", "🎬", "AI Learning Trailer Studio", "Generate a script, scenes and a real MP4 educational trailer.", PAGES[4])]
-    for c, (num, ic, name, desc, page) in zip(st.columns(4), cards):
-        with c:
-            st.markdown(f'<div class="mod-card"><div class="num">{num}</div><div class="ic">{ic}</div><h4>{name}</h4><p>{desc}</p></div>',
-                        unsafe_allow_html=True)
-            st.button("Open module", key=f"open_{num}", on_click=go, args=(page,), use_container_width=True)
+    for row in (cards[:2], cards[2:]):
+        for c, (num, ic, name, desc, page) in zip(st.columns(2), row):
+            with c:
+                st.markdown(f'<div class="mod-card"><div class="num">{num}</div><div class="ic">{ic}</div><h4>{name}</h4><p>{desc}</p></div>',
+                            unsafe_allow_html=True)
+                st.button("Open module", key=f"open_{num}", on_click=go, args=(page,), use_container_width=True)
     st.write("")
     a, b = st.columns([1, 1])
     with a:
@@ -439,7 +500,7 @@ def page_infographic():
         make(False)
     info = st.session_state.info
     if info and info.get("img"):
-        st.image(info["img"], use_container_width=True)
+        st.image(info["img"], use_column_width=True)
         st.caption(f"{info['theme']} · {info['aspect']} · Illustration: {info['note']}")
         c1, c2 = st.columns(2)
         c1.download_button("⬇️ Download PNG", ex.image_to_png(info["img"]), "infographic.png", "image/png", use_container_width=True)
