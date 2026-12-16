@@ -27,6 +27,7 @@ export default function App() {
 
   // Study Assistant state
   const [studyTab, setStudyTab] = useState("summary");
+  const [sectionIdx, setSectionIdx] = useState(0);
   const [summaryType, setSummaryType] = useState("Exam-Oriented Notes");
   const [summaryOut, setSummaryOut] = useState("");
   const [quizCfg, setQuizCfg] = useState({ num: 5, difficulty: "Medium", qType: "Multiple-choice questions" });
@@ -37,6 +38,7 @@ export default function App() {
   // Exam Predictor state
   const [syllabusDoc, setSyllabusDoc] = useState("");
   const [paperDocs, setPaperDocs] = useState([]);
+  const [predMeta, setPredMeta] = useState({ subject: "Machine Learning", code: "CS301", total_marks: 100, duration: "3 Hours" });
   const [predOut, setPredOut] = useState(null);
   const [showAnswers, setShowAnswers] = useState(false);
 
@@ -124,7 +126,19 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
+  const currentDocObj = state.docs.find((d) => d.name === selectedDoc);
+  const docSections = currentDocObj?.sections || [];
   const maxTopicCount = Math.max(1, ...(predOut?.analysis?.topics?.map((t) => t.count) || [1]));
+
+  const downloadText = (text, filename) => {
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="app-shell">
@@ -264,6 +278,13 @@ export default function App() {
                     <button className={`tab-btn ${studyTab === "quiz" ? "active" : ""}`} onClick={() => setStudyTab("quiz")}>Interactive Quiz</button>
                   </div>
 
+                  <div style={{ marginBottom: 14 }}>
+                    <select value={sectionIdx} onChange={(e) => setSectionIdx(Number(e.target.value))} style={{ minWidth: 260 }}>
+                      <option value={0}>Entire document</option>
+                      {docSections.map((s, i) => <option key={i} value={i + 1}>{i + 1}. {s}</option>)}
+                    </select>
+                  </div>
+
                   {studyTab === "summary" && (
                     <div>
                       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
@@ -275,17 +296,25 @@ export default function App() {
                         <button
                           className="btn"
                           disabled={busy || !selectedDoc}
-                          onClick={() => runPost("/api/summarize", { doc_name: selectedDoc, summary_type: summaryType }, (d) => setSummaryOut(d.summary))}
+                          onClick={() => runPost("/api/summarize", { doc_name: selectedDoc, summary_type: summaryType, section_index: sectionIdx || null }, (d) => setSummaryOut(d.summary))}
                         >
                           {busy ? <Loader2 size={15} /> : <Sparkles size={15} />} Generate Summary
                         </button>
                         {summaryOut && (
-                          <button
-                            className="btn btn-ghost"
-                            onClick={() => downloadBlob("/api/export/summary-pdf", { title: selectedDoc, mode: summaryType, text: summaryOut }, "summary.pdf")}
-                          >
-                            <Download size={15} /> Download PDF
-                          </button>
+                          <>
+                            <button
+                              className="btn btn-ghost"
+                              onClick={() => downloadBlob("/api/export/summary-pdf", { title: selectedDoc, mode: summaryType, text: summaryOut }, "summary.pdf")}
+                            >
+                              <Download size={15} /> PDF
+                            </button>
+                            <button
+                              className="btn btn-ghost"
+                              onClick={() => downloadText(summaryOut, "summary.txt")}
+                            >
+                              <Download size={15} /> TXT
+                            </button>
+                          </>
                         )}
                       </div>
                       {summaryOut && (
@@ -311,7 +340,7 @@ export default function App() {
                         <button
                           className="btn"
                           disabled={busy || !selectedDoc}
-                          onClick={() => runPost("/api/quiz", { doc_name: selectedDoc, num_questions: quizCfg.num, difficulty: quizCfg.difficulty, q_type: quizCfg.qType }, (d) => { setQuiz(d.questions); setAnswers({}); setGradeRes(null); })}
+                          onClick={() => runPost("/api/quiz", { doc_name: selectedDoc, num_questions: quizCfg.num, difficulty: quizCfg.difficulty, q_type: quizCfg.qType, section_index: sectionIdx || null }, (d) => { setQuiz(d.questions); setAnswers({}); setGradeRes(null); })}
                         >
                           {busy ? <Loader2 size={15} /> : <Sparkles size={15} />} Create Quiz
                         </button>
@@ -411,10 +440,16 @@ export default function App() {
                         </div>
                       </div>
                     </div>
+                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
+                      <input type="text" placeholder="Subject" value={predMeta.subject} onChange={(e) => setPredMeta({ ...predMeta, subject: e.target.value })} />
+                      <input type="text" placeholder="Course Code" value={predMeta.code} onChange={(e) => setPredMeta({ ...predMeta, code: e.target.value })} style={{ width: 120 }} />
+                      <input type="number" placeholder="Total Marks" value={predMeta.total_marks} onChange={(e) => setPredMeta({ ...predMeta, total_marks: Number(e.target.value) })} style={{ width: 110 }} />
+                      <input type="text" placeholder="Duration" value={predMeta.duration} onChange={(e) => setPredMeta({ ...predMeta, duration: e.target.value })} style={{ width: 120 }} />
+                    </div>
                     <button
                       className="btn"
                       disabled={busy || !syllabusDoc}
-                      onClick={() => runPost("/api/predict", { syllabus_doc: syllabusDoc, paper_docs: paperDocs }, setPredOut)}
+                      onClick={() => runPost("/api/predict", { syllabus_doc: syllabusDoc, paper_docs: paperDocs, ...predMeta }, setPredOut)}
                     >
                       {busy ? <Loader2 size={15} /> : <Sparkles size={15} />} Analyze & Predict Paper
                     </button>
@@ -422,6 +457,18 @@ export default function App() {
 
                   {predOut && (
                     <div style={{ display: "grid", gap: 16 }}>
+                      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                        <button className="btn btn-ghost" onClick={() => downloadBlob("/api/export/paper-pdf", { paper: predOut.paper, meta: predOut.meta, has_history: predOut.has_history }, "predicted_paper.pdf")}>
+                          <Download size={15} /> Predicted Paper PDF
+                        </button>
+                        <button className="btn btn-ghost" onClick={() => downloadBlob("/api/export/paper-key-pdf", { paper: predOut.paper, meta: predOut.meta }, "answer_key.pdf")}>
+                          <Download size={15} /> Answer Key PDF
+                        </button>
+                        <button className="btn btn-ghost" onClick={() => downloadBlob("/api/export/analysis-pdf", { analysis: predOut.analysis, meta: predOut.meta, has_history: predOut.has_history }, "topic_analysis.pdf")}>
+                          <Download size={15} /> Analysis Report PDF
+                        </button>
+                      </div>
+
                       <div className="grid-2">
                         <div className="card">
                           <h4 style={{ marginTop: 0 }}>Topic Frequency</h4>
@@ -437,9 +484,15 @@ export default function App() {
                         </div>
 
                         <div className="card">
-                          <h4 style={{ marginTop: 0 }}>Syllabus Coverage Gaps</h4>
-                          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                            {predOut.analysis.gaps.slice(0, 16).map((g, i) => (
+                          <h4 style={{ marginTop: 0 }}>Unit Breakdown & Coverage Gaps</h4>
+                          {predOut.analysis.units.map((u, i) => (
+                            <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem", padding: "4px 0", borderBottom: "1px solid var(--border)" }}>
+                              <span>Unit {u.unit} — {u.title}</span>
+                              <span style={{ color: "var(--muted)" }}>{u.questions} Qs · {u.marks}m · {u.covered}/{u.total_topics} seen</span>
+                            </div>
+                          ))}
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
+                            {predOut.analysis.gaps.slice(0, 12).map((g, i) => (
                               <span key={i} className="pill" style={{ background: "rgba(245,158,11,0.12)", color: "#fcd34d" }}>
                                 U{g.unit}: {g.topic}
                               </span>
@@ -447,6 +500,17 @@ export default function App() {
                           </div>
                         </div>
                       </div>
+
+                      {predOut.analysis.repeated?.length > 0 && (
+                        <div className="card">
+                          <h4 style={{ marginTop: 0 }}>Repeated Questions Across Papers</h4>
+                          {predOut.analysis.repeated.map((r, i) => (
+                            <div key={i} style={{ fontSize: "0.88rem", padding: "6px 0", borderBottom: "1px solid var(--border)" }}>
+                              {r.text} <span className="pill">{r.years.join(", ")}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
 
                       <div className="card">
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
@@ -526,6 +590,8 @@ export default function App() {
                     <select value={vidCfg.duration} onChange={(e) => setVidCfg({ ...vidCfg, duration: Number(e.target.value) })}>
                       {[15, 30, 45, 60].map((d) => <option key={d} value={d}>{d}s</option>)}
                     </select>
+                    <input type="text" placeholder="Custom title (optional)" value={vidCfg.title} onChange={(e) => setVidCfg({ ...vidCfg, title: e.target.value })} />
+                    <input type="text" placeholder="Custom subtitle (optional)" value={vidCfg.subtitle} onChange={(e) => setVidCfg({ ...vidCfg, subtitle: e.target.value })} />
                     <button
                       className="btn"
                       disabled={busy || !selectedDoc}
@@ -538,10 +604,15 @@ export default function App() {
                     <div>
                       {vidOut.note && <div style={{ fontSize: "0.82rem", color: "var(--muted)", marginBottom: 10 }}>{vidOut.note}</div>}
                       <video controls src={`${API}/api/file?path=${encodeURIComponent(vidOut.video_path)}`} style={{ width: "100%", borderRadius: 10 }} />
-                      <div style={{ marginTop: 12 }}>
+                      <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
                         <a className="btn btn-ghost" href={`${API}/api/file?path=${encodeURIComponent(vidOut.video_path)}`} download="trailer.mp4" style={{ textDecoration: "none" }}>
                           <Download size={15} /> Download MP4
                         </a>
+                        {vidOut.script && (
+                          <button className="btn btn-ghost" onClick={() => downloadText(vidOut.script, "trailer_script.txt")}>
+                            <Download size={15} /> Download Script (.txt)
+                          </button>
+                        )}
                       </div>
                       {vidOut.script && <div className="prose" style={{ marginTop: 14, padding: 14, background: "#0b0e14", borderRadius: 8 }}>{vidOut.script}</div>}
                     </div>
