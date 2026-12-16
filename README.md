@@ -1,5 +1,5 @@
 # 🎓 Campus Learning AI
-An integrated Generative-AI learning platform (B.Tech CSE · Generative AI · CIA-3): **one Streamlit app, four AI modules, one shared document manager.**
+An integrated Generative-AI learning platform: **one Streamlit app, four AI modules, one shared document manager.**
 
 ## 1. Introduction
 Campus Learning AI turns a student's own academic documents (PDF, DOCX, PPTX, TXT, CSV) into summaries, quizzes, predicted practice papers, infographics and a trailer video.
