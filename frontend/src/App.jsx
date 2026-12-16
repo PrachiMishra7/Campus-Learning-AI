@@ -5,10 +5,11 @@ import remarkGfm from "remark-gfm";
 import {
   BookOpen, FileText, Film, Image as ImageIcon, LayoutDashboard,
   Sparkles, Upload, CheckCircle2, AlertCircle, Loader2, Download,
-  Check, X, ArrowRight, ArrowLeft, Layers, Target, Palette, Clapperboard
+  Check, X, ArrowRight, ArrowLeft, Layers, Target, Palette, Clapperboard,
+  RotateCcw, Trash2
 } from "lucide-react";
 
-const API = "http://localhost:8000";
+const API = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? "" : "http://localhost:8000");
 
 const NAV = [
   { id: "overview", label: "Overview", icon: LayoutDashboard, color: "#6366f1" },
@@ -56,6 +57,7 @@ export default function App() {
   const [health, setHealth] = useState({ ok: false, message: "Connecting..." });
   const [selectedDoc, setSelectedDoc] = usePersisted("cl_doc", "");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState({ active: false, pct: 0, msg: "" });
   const [error, setError] = useState("");
 
   // Module 1: Study Assistant
@@ -66,6 +68,8 @@ export default function App() {
   const [quizCfg, setQuizCfg] = useState({ num: 5, difficulty: "Medium", qType: "Multiple-choice questions" });
   const [quiz, setQuiz] = usePersisted("cl_quiz", null);
   const [quizStep, setQuizStep] = useState(0);
+  const [quizMode, setQuizMode] = useState("quiz");
+  const [flipped, setFlipped] = useState(false);
   const [answers, setAnswers] = usePersisted("cl_answers", {});
   const [gradeRes, setGradeRes] = usePersisted("cl_grade", null);
 
@@ -109,6 +113,39 @@ export default function App() {
   useEffect(() => {
     refreshState();
   }, []);
+
+  useEffect(() => {
+    if (!busy) {
+      setProgress({ active: false, pct: 0, msg: "" });
+      return;
+    }
+    const id = setInterval(async () => {
+      try {
+        const p = await fetch(`${API}/api/progress`).then((r) => r.json());
+        if (p.active) setProgress(p);
+      } catch { /* ignore */ }
+    }, 700);
+    return () => clearInterval(id);
+  }, [busy]);
+
+  const deleteDoc = async (name) => {
+    await fetch(`${API}/api/docs/${encodeURIComponent(name)}`, { method: "DELETE" });
+    if (selectedDoc === name) setSelectedDoc("");
+    refreshState();
+  };
+
+  const resetWorkspace = async () => {
+    await fetch(`${API}/api/reset`, { method: "POST" });
+    localStorage.clear();
+    setSummaryOut("");
+    setQuiz(null);
+    setPredOut(null);
+    setVidOut(null);
+    setInfoOut(null);
+    setAnswers({});
+    setGradeRes(null);
+    refreshState();
+  };
 
   const handleUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -222,6 +259,20 @@ export default function App() {
             </div>
           )}
 
+          {busy && (
+            <div className="card" style={{ marginBottom: 16, borderColor: "rgba(99,102,241,0.35)", padding: "12px 16px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.83rem", marginBottom: 6 }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <Loader2 size={14} className="spin" /> {progress.msg || "Processing request..."}
+                </span>
+                <span>{progress.active ? `${progress.pct}%` : ""}</span>
+              </div>
+              <div className="bar-track">
+                <div className="bar-fill" style={{ width: `${progress.active ? progress.pct : 35}%`, background: "#6366f1", transition: "width 0.3s ease" }} />
+              </div>
+            </div>
+          )}
+
           <AnimatePresence mode="wait">
             <motion.div
               key={page}
@@ -288,7 +339,12 @@ export default function App() {
 
                   <div className="grid-2">
                     <div className="card">
-                      <h3 style={{ marginTop: 0, fontSize: "1rem" }}>Upload Document</h3>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                        <h3 style={{ margin: 0, fontSize: "1rem" }}>Workspace Documents</h3>
+                        <button className="btn btn-ghost" style={{ padding: "5px 10px", fontSize: "0.78rem" }} onClick={resetWorkspace}>
+                          <RotateCcw size={13} /> Reset
+                        </button>
+                      </div>
                       <label className="btn btn-ghost" style={{ cursor: "pointer" }}>
                         <Upload size={15} /> Choose PDF, DOCX, PPTX, TXT, CSV
                         <input type="file" hidden onChange={handleUpload} />
@@ -297,6 +353,13 @@ export default function App() {
                         {state.docs.map((d) => (
                           <span key={d.name} className="pill" style={{ background: "rgba(255,255,255,0.06)", color: "#cbd5e1" }}>
                             {d.name}
+                            <button
+                              onClick={() => deleteDoc(d.name)}
+                              title="Remove document"
+                              style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", padding: 0, display: "inline-flex" }}
+                            >
+                              <Trash2 size={12} />
+                            </button>
                           </span>
                         ))}
                       </div>
@@ -417,6 +480,10 @@ export default function App() {
                         </button>
                         {quiz && (
                           <>
+                            <div className="seg-group">
+                              <button className={`seg-btn ${quizMode === "quiz" ? "active" : ""}`} onClick={() => setQuizMode("quiz")}>Quiz</button>
+                              <button className={`seg-btn ${quizMode === "flashcards" ? "active" : ""}`} onClick={() => { setQuizMode("flashcards"); setFlipped(false); }}>Flashcards</button>
+                            </div>
                             <button className="btn btn-ghost" onClick={() => downloadBlob("/api/export/quiz-pdf", { questions: quiz, title: selectedDoc, with_answers: false }, "quiz.pdf")}>
                               <Download size={15} /> Quiz PDF
                             </button>
@@ -427,13 +494,53 @@ export default function App() {
                         )}
                       </div>
 
-                      {gradeRes && (
-                        <div className="card" style={{ marginBottom: 18, background: "rgba(16,185,129,0.1)", borderColor: "rgba(16,185,129,0.35)" }}>
-                          <div style={{ display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
-                            <div><b style={{ fontSize: "1.6rem", color: "#6ee7b7" }}>{gradeRes.correct}/{gradeRes.total}</b> <span style={{ color: "var(--muted)" }}>Score ({gradeRes.pct}%)</span></div>
-                            {gradeRes.revise?.length > 0 && (
-                              <div style={{ fontSize: "0.86rem", color: "#fde68a" }}>Topics to revise: {gradeRes.revise.join(", ")}</div>
+                      {quizMode === "flashcards" && currentQ && (
+                        <div style={{ background: "#0d1018", padding: 24, borderRadius: 12, border: "1px solid var(--border)", textAlign: "center" }}>
+                          <div style={{ fontSize: "0.8rem", color: "var(--muted)", marginBottom: 12 }}>
+                            Flashcard {quizStep + 1} of {quiz.length} · Click card to flip
+                          </div>
+                          <div
+                            onClick={() => setFlipped(!flipped)}
+                            style={{
+                              minHeight: 170, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center",
+                              padding: 24, borderRadius: 12, cursor: "pointer",
+                              background: flipped ? "rgba(16,185,129,0.1)" : "#131722",
+                              border: `1px solid ${flipped ? "#10b981" : "var(--border-strong)"}`,
+                            }}
+                          >
+                            <span className="pill" style={{ marginBottom: 10, background: "rgba(255,255,255,0.06)", color: "#cbd5e1" }}>
+                              {flipped ? "ANSWER" : "QUESTION"}
+                            </span>
+                            <div style={{ fontSize: "1.05rem", fontWeight: 500, maxWidth: 640 }}>
+                              {flipped ? currentQ.answer : currentQ.question}
+                            </div>
+                            {flipped && currentQ.explanation && (
+                              <div style={{ marginTop: 10, fontSize: "0.84rem", color: "var(--muted)", maxWidth: 620 }}>{currentQ.explanation}</div>
                             )}
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 16 }}>
+                            <button className="btn btn-ghost" disabled={quizStep === 0} onClick={() => { setQuizStep((s) => s - 1); setFlipped(false); }}>
+                              <ArrowLeft size={15} /> Previous
+                            </button>
+                            <button className="btn btn-ghost" disabled={quizStep >= quiz.length - 1} onClick={() => { setQuizStep((s) => s + 1); setFlipped(false); }}>
+                              Next <ArrowRight size={15} />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {quizMode === "quiz" && gradeRes && (
+                        <div className="card" style={{ marginBottom: 18, background: "rgba(16,185,129,0.1)", borderColor: "rgba(16,185,129,0.35)" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 10 }}>
+                            <div style={{ display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap" }}>
+                              <div><b style={{ fontSize: "1.6rem", color: "#6ee7b7" }}>{gradeRes.correct}/{gradeRes.total}</b> <span style={{ color: "var(--muted)" }}>Score ({gradeRes.pct}%)</span></div>
+                              {gradeRes.revise?.length > 0 && (
+                                <div style={{ fontSize: "0.86rem", color: "#fde68a" }}>Topics to revise: {gradeRes.revise.join(", ")}</div>
+                              )}
+                            </div>
+                            <button className="btn btn-ghost" onClick={() => { setGradeRes(null); setAnswers({}); setQuizStep(0); }}>
+                              <RotateCcw size={14} /> Retake Quiz
+                            </button>
                           </div>
                           {gradeRes.results?.map((r, i) => (
                             <div key={i} style={{ fontSize: "0.84rem", padding: "6px 0", borderTop: "1px solid var(--border)", color: r.ok ? "#86efac" : "#fca5a5" }}>
@@ -443,7 +550,7 @@ export default function App() {
                         </div>
                       )}
 
-                      {currentQ && !gradeRes && (
+                      {quizMode === "quiz" && currentQ && !gradeRes && (
                         <div style={{ background: "#0d1018", padding: 20, borderRadius: 12, border: "1px solid var(--border)" }}>
                           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", color: "var(--muted)", marginBottom: 8 }}>
                             <span>Question {quizStep + 1} of {quiz.length}</span>

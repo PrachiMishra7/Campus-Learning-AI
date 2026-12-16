@@ -9,6 +9,7 @@ from typing import List, Optional
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,12 +40,19 @@ app.add_middleware(
 )
 
 CACHE_FILE = ROOT / "generated" / ".session_cache.json"
+PROGRESS = {"active": False, "pct": 0.0, "msg": ""}
 STATE = {
     "docs": {},
     "active_doc": None,
     "stats": {"documents": 0, "quizzes": 0, "papers": 0, "infographics": 0, "videos": 0},
     "recent": [],
 }
+
+
+def _set_progress(frac: float, msg: str = "Working..."):
+    PROGRESS["active"] = True
+    PROGRESS["pct"] = round(min(max(float(frac), 0.0), 1.0) * 100, 1)
+    PROGRESS["msg"] = msg
 
 
 def _save_state():
@@ -139,6 +147,33 @@ def health():
     return {"ok": ok, "message": msg, "model": config.GROQ_MODEL}
 
 
+@app.get("/api/progress")
+def get_progress():
+    return PROGRESS
+
+
+@app.delete("/api/docs/{doc_name}")
+def delete_doc(doc_name: str):
+    if doc_name in STATE["docs"]:
+        del STATE["docs"][doc_name]
+        if STATE["active_doc"] == doc_name:
+            STATE["active_doc"] = next(iter(STATE["docs"]), None)
+        _save_state()
+    return {"ok": True}
+
+
+@app.post("/api/reset")
+def reset_workspace():
+    STATE["docs"] = {}
+    STATE["active_doc"] = None
+    STATE["stats"] = {"documents": 0, "quizzes": 0, "papers": 0, "infographics": 0, "videos": 0}
+    STATE["recent"] = []
+    if CACHE_FILE.exists():
+        CACHE_FILE.unlink()
+    _load_or_seed()
+    return {"ok": True}
+
+
 @app.get("/api/state")
 def get_state():
     docs_meta = [
@@ -186,11 +221,14 @@ async def upload_doc(file: UploadFile = File(...)):
 @app.post("/api/summarize")
 def api_summarize(req: SummarizeReq):
     text = _get_text(req.doc_name, req.section_index)
+    _set_progress(0.15, "Summarizing document...")
     try:
-        res = summarizer.summarize(text, req.summary_type)
+        res = summarizer.summarize(text, req.summary_type, progress=_set_progress)
     except Exception as e:
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        PROGRESS["active"] = False
     STATE["recent"].insert(0, f"Summary · {req.doc_name}")
     STATE["recent"] = STATE["recent"][:10]
     _save_state()
@@ -269,14 +307,17 @@ def api_infographic(req: InfographicReq):
 @app.post("/api/video")
 def api_video(req: VideoReq):
     text = _get_text(req.doc_name)
+    _set_progress(0.1, "Planning trailer scenes...")
     try:
         plan = vg.build_trailer_plan(text, req.title, req.subtitle, req.duration, req.style)
         out_mp4 = config.SUBDIRS["videos"] / f"{safe_filename(req.doc_name)}_{timestamp()}.mp4"
-        video_path, note = vg.render(plan, req.style, str(out_mp4))
+        video_path, note = vg.render(plan, req.style, str(out_mp4), progress=_set_progress)
         script = vg.script_text(plan)
     except Exception as e:
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        PROGRESS["active"] = False
     STATE["stats"]["videos"] += 1
     STATE["recent"].insert(0, f"Video · {req.doc_name}")
     STATE["recent"] = STATE["recent"][:10]
@@ -328,3 +369,8 @@ def get_file(path: str):
     if not p.exists() or ROOT not in p.parents:
         raise HTTPException(status_code=404, detail="File not found")
     return FileResponse(p)
+
+
+DIST_DIR = ROOT / "frontend" / "dist"
+if DIST_DIR.exists():
+    app.mount("/", StaticFiles(directory=str(DIST_DIR), html=True), name="frontend")
