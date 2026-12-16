@@ -4,17 +4,33 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   BookOpen, FileText, Film, Image as ImageIcon, LayoutDashboard,
-  Sparkles, Upload, CheckCircle2, AlertCircle, Loader2, Download, Check, X
+  Sparkles, Upload, CheckCircle2, AlertCircle, Loader2, Download,
+  Check, X, ArrowRight, Layers, Target, Palette, Clapperboard
 } from "lucide-react";
 
 const API = "http://localhost:8000";
 
 const NAV = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "study", label: "Study Assistant", icon: BookOpen },
-  { id: "predictor", label: "Exam Predictor", icon: FileText },
-  { id: "visual", label: "Visual Studio", icon: ImageIcon },
-  { id: "trailer", label: "Trailer Studio", icon: Film },
+  { id: "overview", label: "Overview", icon: LayoutDashboard, color: "#6366f1" },
+  { id: "study", label: "Study Assistant", icon: BookOpen, color: "#10b981" },
+  { id: "predictor", label: "Exam Predictor", icon: FileText, color: "#f59e0b" },
+  { id: "visual", label: "Visual Studio", icon: ImageIcon, color: "#ec4899" },
+  { id: "trailer", label: "Trailer Studio", icon: Film, color: "#06b6d4" },
+];
+
+const INFO_THEMES = [
+  { name: "Minimal Academic", grad: "linear-gradient(90deg, #f8fafc, #3450c8)" },
+  { name: "Modern Gradient", grad: "linear-gradient(90deg, #141046, #78beff)" },
+  { name: "Scientific Illustration", grad: "linear-gradient(90deg, #08283c, #50e6c8)" },
+  { name: "Corporate Professional", grad: "linear-gradient(90deg, #dce1ea, #0f50a0)" },
+  { name: "Colorful Educational", grad: "linear-gradient(90deg, #ff6b6b, #5078ff)" },
+];
+
+const VIDEO_STYLES = [
+  { name: "Cinematic Academic", grad: "linear-gradient(90deg, #0a0e28, #f0be5a)" },
+  { name: "Futuristic Technology", grad: "linear-gradient(90deg, #04081c, #00e6ff)" },
+  { name: "Minimal Educational", grad: "linear-gradient(90deg, #e2e8f0, #5a46dc)" },
+  { name: "Documentary Style", grad: "linear-gradient(90deg, #28282c, #e8c896)" },
 ];
 
 export default function App() {
@@ -25,7 +41,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  // Study Assistant state
+  // Module 1: Study Assistant
   const [studyTab, setStudyTab] = useState("summary");
   const [sectionIdx, setSectionIdx] = useState(0);
   const [summaryType, setSummaryType] = useState("Exam-Oriented Notes");
@@ -35,18 +51,18 @@ export default function App() {
   const [answers, setAnswers] = useState({});
   const [gradeRes, setGradeRes] = useState(null);
 
-  // Exam Predictor state
+  // Module 2: Exam Predictor
   const [syllabusDoc, setSyllabusDoc] = useState("");
   const [paperDocs, setPaperDocs] = useState([]);
   const [predMeta, setPredMeta] = useState({ subject: "Machine Learning", code: "CS301", total_marks: 100, duration: "3 Hours" });
   const [predOut, setPredOut] = useState(null);
   const [showAnswers, setShowAnswers] = useState(false);
 
-  // Visual Studio state
+  // Module 3: Visual Studio
   const [infoCfg, setInfoCfg] = useState({ theme: "Minimal Academic", aspect: "Portrait 9:16", topic: "" });
   const [infoOut, setInfoOut] = useState(null);
 
-  // Trailer Studio state
+  // Module 4: Trailer Studio
   const [vidCfg, setVidCfg] = useState({ style: "Cinematic Academic", duration: 15, title: "", subtitle: "" });
   const [vidOut, setVidOut] = useState(null);
 
@@ -126,10 +142,6 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
-  const currentDocObj = state.docs.find((d) => d.name === selectedDoc);
-  const docSections = currentDocObj?.sections || [];
-  const maxTopicCount = Math.max(1, ...(predOut?.analysis?.topics?.map((t) => t.count) || [1]));
-
   const downloadText = (text, filename) => {
     const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -140,44 +152,52 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
+  const currentDocObj = state.docs.find((d) => d.name === selectedDoc);
+  const docSections = currentDocObj?.sections || [];
+  const maxTopicCount = Math.max(1, ...(predOut?.analysis?.topics?.map((t) => t.count) || [1]));
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-dot" />
-          <span>Campus Learning AI</span>
+          <div className="brand-badge">CL</div>
+          <span>Campus Learning</span>
         </div>
+
+        <div className="nav-section">Workspace</div>
         <div style={{ flex: 1 }}>
           {NAV.map((n) => {
             const Icon = n.icon;
+            const active = page === n.id;
             return (
               <button
                 key={n.id}
-                className={`nav-item ${page === n.id ? "active" : ""}`}
+                className={`nav-item ${active ? "active" : ""}`}
                 onClick={() => { setPage(n.id); setError(""); }}
               >
-                <Icon size={17} />
-                {n.label}
+                <Icon size={17} color={active ? n.color : "#64748b"} />
+                <span style={{ flex: 1 }}>{n.label}</span>
+                {active && <span style={{ width: 6, height: 6, borderRadius: "50%", background: n.color }} />}
               </button>
             );
           })}
         </div>
 
-        <div className="card" style={{ padding: 12, fontSize: "0.78rem" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-            {health.ok ? <CheckCircle2 size={14} color="#22c55e" /> : <AlertCircle size={14} color="#f59e0b" />}
-            <span style={{ color: health.ok ? "#86efac" : "#fde68a", fontWeight: 500 }}>
-              {health.ok ? "API Connected" : "API Status"}
+        <div className="card" style={{ padding: 13, fontSize: "0.78rem", borderRadius: 11 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 5 }}>
+            {health.ok ? <CheckCircle2 size={14} color="#10b981" /> : <AlertCircle size={14} color="#f59e0b" />}
+            <span style={{ color: health.ok ? "#6ee7b7" : "#fde68a", fontWeight: 600 }}>
+              {health.ok ? "Groq Connected" : "API Status"}
             </span>
           </div>
-          <div style={{ color: "var(--muted)", wordBreak: "break-word" }}>{health.message}</div>
+          <div style={{ color: "var(--muted)", wordBreak: "break-word", fontSize: "0.75rem" }}>{health.message}</div>
         </div>
       </aside>
 
       <main className="main">
         <div className="container">
           {error && (
-            <div className="card" style={{ borderColor: "#ef4444", background: "rgba(239,68,68,0.08)", marginBottom: 16 }}>
+            <div className="card" style={{ borderColor: "rgba(239,68,68,0.5)", background: "rgba(239,68,68,0.08)", marginBottom: 16, color: "#fca5a5" }}>
               {error}
             </div>
           )}
@@ -192,22 +212,25 @@ export default function App() {
             >
               {page === "overview" && (
                 <div>
-                  <div className="card" style={{ marginBottom: 18 }}>
-                    <h1 style={{ margin: "0 0 6px", fontSize: "1.65rem" }}>Campus Learning AI</h1>
-                    <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.95rem" }}>
+                  <div className="hero-banner">
+                    <span className="pill" style={{ background: "rgba(99,102,241,0.18)", color: "#a5b4fc", marginBottom: 10 }}>
+                      AI STUDY WORKSPACE
+                    </span>
+                    <h1 style={{ margin: "4px 0 6px", fontSize: "1.75rem", letterSpacing: "-0.025em" }}>Campus Learning AI</h1>
+                    <p style={{ margin: 0, color: "#cbd5e1", fontSize: "0.94rem", maxWidth: 680 }}>
                       Turn lecture notes, syllabi, and past papers into structured summaries, adaptive quizzes, exam predictions, infographics, and video trailers.
                     </p>
                   </div>
 
                   <div className="grid-5">
                     {[
-                      ["Documents", state.stats.documents ?? 0],
-                      ["Quizzes", state.stats.quizzes ?? 0],
-                      ["Predictions", state.stats.papers ?? 0],
-                      ["Infographics", state.stats.infographics ?? 0],
-                      ["Videos", state.stats.videos ?? 0],
-                    ].map(([lbl, val]) => (
-                      <div key={lbl} className="card" style={{ padding: 16 }}>
+                      ["Documents", state.stats.documents ?? 0, "#6366f1"],
+                      ["Quizzes", state.stats.quizzes ?? 0, "#10b981"],
+                      ["Predictions", state.stats.papers ?? 0, "#f59e0b"],
+                      ["Infographics", state.stats.infographics ?? 0, "#ec4899"],
+                      ["Videos", state.stats.videos ?? 0, "#06b6d4"],
+                    ].map(([lbl, val, col]) => (
+                      <div key={lbl} className="card" style={{ padding: 16, borderTop: `2px solid ${col}` }}>
                         <div className="stat-val">{val}</div>
                         <div className="stat-lbl">{lbl}</div>
                       </div>
@@ -216,40 +239,54 @@ export default function App() {
 
                   <div className="grid-2" style={{ marginBottom: 18 }}>
                     {[
-                      ["01", "Study Assistant", "Generate 5 summary formats and interactive scored quizzes.", "study"],
-                      ["02", "Exam Predictor", "Analyze past papers and syllabi for topic frequency and gaps.", "predictor"],
-                      ["03", "Visual Studio", "Create themed, cleanly typeset infographics from any document.", "visual"],
-                      ["04", "Trailer Studio", "Produce scripted, multi-scene MP4 educational trailers.", "trailer"],
-                    ].map(([num, title, desc, target]) => (
+                      ["01", "Study Assistant", "Generate 5 summary formats and interactive scored quizzes.", "study", "#10b981", Layers],
+                      ["02", "Exam Predictor", "Analyze past papers and syllabi for topic frequency and gaps.", "predictor", "#f59e0b", Target],
+                      ["03", "Visual Studio", "Create themed, cleanly typeset infographics from any document.", "visual", "#ec4899", Palette],
+                      ["04", "Trailer Studio", "Produce scripted, multi-scene MP4 educational trailers.", "trailer", "#06b6d4", Clapperboard],
+                    ].map(([num, title, desc, target, col, Icon]) => (
                       <motion.div
                         key={num}
-                        whileHover={{ y: -3, borderColor: "#3b82f6" }}
+                        whileHover={{ y: -3, borderColor: col }}
                         className="card"
-                        style={{ cursor: "pointer" }}
+                        style={{ cursor: "pointer", display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: 158 }}
                         onClick={() => setPage(target)}
                       >
-                        <span className="pill">MODULE {num}</span>
-                        <h3 style={{ margin: "10px 0 6px" }}>{title}</h3>
-                        <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.88rem" }}>{desc}</p>
+                        <div>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <span className="pill" style={{ background: `${col}22`, color: col }}>MODULE {num}</span>
+                            <Icon size={18} color={col} />
+                          </div>
+                          <h3 style={{ margin: "12px 0 6px", fontSize: "1.08rem" }}>{title}</h3>
+                          <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.87rem", lineHeight: 1.5 }}>{desc}</p>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 14, fontSize: "0.82rem", fontWeight: 500, color: col }}>
+                          Open module <ArrowRight size={14} />
+                        </div>
                       </motion.div>
                     ))}
                   </div>
 
                   <div className="grid-2">
                     <div className="card">
-                      <h3 style={{ marginTop: 0 }}>Upload Document</h3>
+                      <h3 style={{ marginTop: 0, fontSize: "1rem" }}>Upload Document</h3>
                       <label className="btn btn-ghost" style={{ cursor: "pointer" }}>
-                        <Upload size={16} /> Choose PDF, DOCX, PPTX, TXT, CSV
+                        <Upload size={15} /> Choose PDF, DOCX, PPTX, TXT, CSV
                         <input type="file" hidden onChange={handleUpload} />
                       </label>
-                      <div style={{ marginTop: 12, color: "var(--muted)", fontSize: "0.85rem" }}>
-                        Loaded: {state.docs.map((d) => d.name).join(", ") || "None"}
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 14 }}>
+                        {state.docs.map((d) => (
+                          <span key={d.name} className="pill" style={{ background: "rgba(255,255,255,0.06)", color: "#cbd5e1" }}>
+                            {d.name}
+                          </span>
+                        ))}
                       </div>
                     </div>
                     <div className="card">
-                      <h3 style={{ marginTop: 0 }}>Recent Activity</h3>
+                      <h3 style={{ marginTop: 0, fontSize: "1rem" }}>Recent Activity</h3>
                       {(state.recent.length ? state.recent : ["No activity yet."]).map((r, i) => (
-                        <div key={i} style={{ fontSize: "0.85rem", color: "var(--muted)", padding: "4px 0" }}>• {r}</div>
+                        <div key={i} style={{ fontSize: "0.84rem", color: "var(--muted)", padding: "5px 0", borderBottom: "1px solid var(--border)" }}>
+                          {r}
+                        </div>
                       ))}
                     </div>
                   </div>
@@ -257,10 +294,10 @@ export default function App() {
               )}
 
               {page !== "overview" && page !== "predictor" && (
-                <div className="card" style={{ marginBottom: 18, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                <div className="card" style={{ marginBottom: 18, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                   <div>
-                    <div style={{ fontSize: "0.78rem", color: "var(--muted)" }}>Active Document</div>
-                    <select value={selectedDoc} onChange={(e) => setSelectedDoc(e.target.value)} style={{ marginTop: 4, minWidth: 260 }}>
+                    <div style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Active Document</div>
+                    <select value={selectedDoc} onChange={(e) => { setSelectedDoc(e.target.value); setSectionIdx(0); }} style={{ marginTop: 5, minWidth: 270 }}>
                       {state.docs.map((d) => <option key={d.name} value={d.name}>{d.name} ({d.size})</option>)}
                     </select>
                   </div>
@@ -272,22 +309,26 @@ export default function App() {
               )}
 
               {page === "study" && (
-                <div className="card">
-                  <div className="tabs">
-                    <button className={`tab-btn ${studyTab === "summary" ? "active" : ""}`} onClick={() => setStudyTab("summary")}>Summary</button>
-                    <button className={`tab-btn ${studyTab === "quiz" ? "active" : ""}`} onClick={() => setStudyTab("quiz")}>Interactive Quiz</button>
-                  </div>
-
-                  <div style={{ marginBottom: 14 }}>
-                    <select value={sectionIdx} onChange={(e) => setSectionIdx(Number(e.target.value))} style={{ minWidth: 260 }}>
+                <div className="card" style={{ borderTop: "2px solid #10b981" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+                    <div>
+                      <span className="pill" style={{ background: "rgba(16,185,129,0.14)", color: "#6ee7b7" }}>MODULE 01</span>
+                      <h2 style={{ margin: "6px 0 0", fontSize: "1.3rem" }}>Smart Study Assistant</h2>
+                    </div>
+                    <select value={sectionIdx} onChange={(e) => setSectionIdx(Number(e.target.value))} style={{ minWidth: 230 }}>
                       <option value={0}>Entire document</option>
                       {docSections.map((s, i) => <option key={i} value={i + 1}>{i + 1}. {s}</option>)}
                     </select>
                   </div>
 
+                  <div className="tabs">
+                    <button className={`tab-btn ${studyTab === "summary" ? "active" : ""}`} onClick={() => setStudyTab("summary")}>Summary</button>
+                    <button className={`tab-btn ${studyTab === "quiz" ? "active" : ""}`} onClick={() => setStudyTab("quiz")}>Interactive Quiz</button>
+                  </div>
+
                   {studyTab === "summary" && (
                     <div>
-                      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
+                      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18 }}>
                         <select value={summaryType} onChange={(e) => setSummaryType(e.target.value)}>
                           {["Quick Summary", "Detailed Summary", "Exam-Oriented Notes", "Bullet-Point Revision Notes", "Unit-Wise Summary"].map((t) => (
                             <option key={t}>{t}</option>
@@ -295,6 +336,7 @@ export default function App() {
                         </select>
                         <button
                           className="btn"
+                          style={{ "--btn-bg": "#10b981" }}
                           disabled={busy || !selectedDoc}
                           onClick={() => runPost("/api/summarize", { doc_name: selectedDoc, summary_type: summaryType, section_index: sectionIdx || null }, (d) => setSummaryOut(d.summary))}
                         >
@@ -302,23 +344,17 @@ export default function App() {
                         </button>
                         {summaryOut && (
                           <>
-                            <button
-                              className="btn btn-ghost"
-                              onClick={() => downloadBlob("/api/export/summary-pdf", { title: selectedDoc, mode: summaryType, text: summaryOut }, "summary.pdf")}
-                            >
+                            <button className="btn btn-ghost" onClick={() => downloadBlob("/api/export/summary-pdf", { title: selectedDoc, mode: summaryType, text: summaryOut }, "summary.pdf")}>
                               <Download size={15} /> PDF
                             </button>
-                            <button
-                              className="btn btn-ghost"
-                              onClick={() => downloadText(summaryOut, "summary.txt")}
-                            >
+                            <button className="btn btn-ghost" onClick={() => downloadText(summaryOut, "summary.txt")}>
                               <Download size={15} /> TXT
                             </button>
                           </>
                         )}
                       </div>
                       {summaryOut && (
-                        <div className="md">
+                        <div className="md" style={{ background: "#0d1018", padding: 20, borderRadius: 12, border: "1px solid var(--border)" }}>
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>{summaryOut}</ReactMarkdown>
                         </div>
                       )}
@@ -327,7 +363,7 @@ export default function App() {
 
                   {studyTab === "quiz" && (
                     <div>
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 18 }}>
                         <select value={quizCfg.num} onChange={(e) => setQuizCfg({ ...quizCfg, num: Number(e.target.value) })}>
                           {[5, 10, 15, 20].map((n) => <option key={n} value={n}>{n} Questions</option>)}
                         </select>
@@ -339,6 +375,7 @@ export default function App() {
                         </select>
                         <button
                           className="btn"
+                          style={{ "--btn-bg": "#10b981" }}
                           disabled={busy || !selectedDoc}
                           onClick={() => runPost("/api/quiz", { doc_name: selectedDoc, num_questions: quizCfg.num, difficulty: quizCfg.difficulty, q_type: quizCfg.qType, section_index: sectionIdx || null }, (d) => { setQuiz(d.questions); setAnswers({}); setGradeRes(null); })}
                         >
@@ -357,9 +394,9 @@ export default function App() {
                       </div>
 
                       {gradeRes && (
-                        <div className="card" style={{ marginBottom: 16, background: "rgba(59,130,246,0.08)", borderColor: "rgba(59,130,246,0.35)" }}>
+                        <div className="card" style={{ marginBottom: 18, background: "rgba(16,185,129,0.1)", borderColor: "rgba(16,185,129,0.35)" }}>
                           <div style={{ display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap" }}>
-                            <div><b style={{ fontSize: "1.4rem" }}>{gradeRes.correct}/{gradeRes.total}</b> <span style={{ color: "var(--muted)" }}>Score ({gradeRes.pct}%)</span></div>
+                            <div><b style={{ fontSize: "1.5rem", color: "#6ee7b7" }}>{gradeRes.correct}/{gradeRes.total}</b> <span style={{ color: "var(--muted)" }}>Score ({gradeRes.pct}%)</span></div>
                             {gradeRes.revise?.length > 0 && (
                               <div style={{ fontSize: "0.86rem", color: "#fde68a" }}>Topics to revise: {gradeRes.revise.join(", ")}</div>
                             )}
@@ -368,18 +405,17 @@ export default function App() {
                       )}
 
                       {quiz?.map((q, idx) => (
-                        <div key={idx} style={{ marginBottom: 14, paddingBottom: 12, borderBottom: "1px solid var(--border)" }}>
-                          <div style={{ fontWeight: 500, marginBottom: 8 }}>{idx + 1}. {q.question}</div>
+                        <div key={idx} style={{ marginBottom: 16, paddingBottom: 14, borderBottom: "1px solid var(--border)" }}>
+                          <div style={{ fontWeight: 500, marginBottom: 10 }}>{idx + 1}. {q.question}</div>
                           {q.options ? q.options.map((opt) => (
-                            <label key={opt} style={{ display: "block", fontSize: "0.88rem", color: "var(--muted)", cursor: "pointer", padding: "3px 0" }}>
+                            <label key={opt} className={`choice-card ${answers[idx] === opt ? "selected" : ""}`}>
                               <input
                                 type="radio"
                                 name={`q_${idx}`}
                                 checked={answers[idx] === opt}
                                 onChange={() => setAnswers({ ...answers, [idx]: opt })}
-                                style={{ marginRight: 8 }}
                               />
-                              {opt}
+                              <span>{opt}</span>
                             </label>
                           )) : (
                             <input
@@ -387,11 +423,11 @@ export default function App() {
                               placeholder="Type your short answer..."
                               value={answers[idx] || ""}
                               onChange={(e) => setAnswers({ ...answers, [idx]: e.target.value })}
-                              style={{ width: "100%", maxWidth: 520 }}
+                              style={{ width: "100%", maxWidth: 540 }}
                             />
                           )}
                           {gradeRes?.results?.[idx] && (
-                            <div style={{ fontSize: "0.83rem", marginTop: 6, color: gradeRes.results[idx].ok ? "#4ade80" : "#f87171", display: "flex", alignItems: "center", gap: 6 }}>
+                            <div style={{ fontSize: "0.83rem", marginTop: 8, color: gradeRes.results[idx].ok ? "#4ade80" : "#f87171", display: "flex", alignItems: "center", gap: 6 }}>
                               {gradeRes.results[idx].ok ? <Check size={14} /> : <X size={14} />}
                               <span>
                                 {gradeRes.results[idx].ok ? "Correct" : `Answer: ${gradeRes.results[idx].answer}`}
@@ -403,7 +439,7 @@ export default function App() {
                       ))}
 
                       {quiz && (
-                        <button className="btn" onClick={() => runPost("/api/quiz/grade", { questions: quiz, answers }, setGradeRes)}>
+                        <button className="btn" style={{ "--btn-bg": "#10b981" }} onClick={() => runPost("/api/quiz/grade", { questions: quiz, answers }, setGradeRes)}>
                           Submit & Grade Quiz
                         </button>
                       )}
@@ -414,25 +450,25 @@ export default function App() {
 
               {page === "predictor" && (
                 <div>
-                  <div className="card" style={{ marginBottom: 18 }}>
-                    <h3 style={{ marginTop: 0 }}>AI Examination Predictor</h3>
+                  <div className="card" style={{ marginBottom: 18, borderTop: "2px solid #f59e0b" }}>
+                    <span className="pill" style={{ background: "rgba(245,158,11,0.14)", color: "#fcd34d" }}>MODULE 02</span>
+                    <h2 style={{ margin: "6px 0 14px", fontSize: "1.3rem" }}>AI Examination Predictor</h2>
                     <div className="grid-2" style={{ marginBottom: 14 }}>
                       <div>
-                        <div style={{ fontSize: "0.8rem", color: "var(--muted)", marginBottom: 6 }}>Syllabus Document</div>
+                        <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginBottom: 6 }}>Syllabus Document</div>
                         <select value={syllabusDoc} onChange={(e) => setSyllabusDoc(e.target.value)} style={{ width: "100%" }}>
                           {state.docs.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
                         </select>
                       </div>
                       <div>
-                        <div style={{ fontSize: "0.8rem", color: "var(--muted)", marginBottom: 6 }}>Past Question Papers (optional)</div>
-                        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", paddingTop: 6 }}>
+                        <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginBottom: 6 }}>Past Question Papers (optional)</div>
+                        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", paddingTop: 7 }}>
                           {state.docs.filter((d) => d.name !== syllabusDoc).map((d) => (
-                            <label key={d.name} style={{ fontSize: "0.86rem", cursor: "pointer" }}>
+                            <label key={d.name} style={{ fontSize: "0.86rem", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
                               <input
                                 type="checkbox"
                                 checked={paperDocs.includes(d.name)}
                                 onChange={(e) => setPaperDocs(e.target.checked ? [...paperDocs, d.name] : paperDocs.filter((x) => x !== d.name))}
-                                style={{ marginRight: 6 }}
                               />
                               {d.name}
                             </label>
@@ -440,14 +476,15 @@ export default function App() {
                         </div>
                       </div>
                     </div>
-                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
+                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
                       <input type="text" placeholder="Subject" value={predMeta.subject} onChange={(e) => setPredMeta({ ...predMeta, subject: e.target.value })} />
-                      <input type="text" placeholder="Course Code" value={predMeta.code} onChange={(e) => setPredMeta({ ...predMeta, code: e.target.value })} style={{ width: 120 }} />
-                      <input type="number" placeholder="Total Marks" value={predMeta.total_marks} onChange={(e) => setPredMeta({ ...predMeta, total_marks: Number(e.target.value) })} style={{ width: 110 }} />
+                      <input type="text" placeholder="Code" value={predMeta.code} onChange={(e) => setPredMeta({ ...predMeta, code: e.target.value })} style={{ width: 120 }} />
+                      <input type="number" placeholder="Marks" value={predMeta.total_marks} onChange={(e) => setPredMeta({ ...predMeta, total_marks: Number(e.target.value) })} style={{ width: 110 }} />
                       <input type="text" placeholder="Duration" value={predMeta.duration} onChange={(e) => setPredMeta({ ...predMeta, duration: e.target.value })} style={{ width: 120 }} />
                     </div>
                     <button
                       className="btn"
+                      style={{ "--btn-bg": "#d97706" }}
                       disabled={busy || !syllabusDoc}
                       onClick={() => runPost("/api/predict", { syllabus_doc: syllabusDoc, paper_docs: paperDocs, ...predMeta }, setPredOut)}
                     >
@@ -473,9 +510,9 @@ export default function App() {
                         <div className="card">
                           <h4 style={{ marginTop: 0 }}>Topic Frequency</h4>
                           {predOut.analysis.topics.filter((t) => t.count > 0).slice(0, 10).map((t, i) => (
-                            <div key={i} style={{ marginBottom: 10 }}>
+                            <div key={i} style={{ marginBottom: 11 }}>
                               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem" }}>
-                                <span>{t.topic} <span style={{ color: "var(--muted)" }}>(Unit {t.unit})</span></span>
+                                <span>{t.topic} <span style={{ color: "var(--muted)" }}>(U{t.unit})</span></span>
                                 <b>{t.count}x · {t.marks}m</b>
                               </div>
                               <div className="bar-track"><div className="bar-fill" style={{ width: `${(t.count / maxTopicCount) * 100}%` }} /></div>
@@ -486,9 +523,9 @@ export default function App() {
                         <div className="card">
                           <h4 style={{ marginTop: 0 }}>Unit Breakdown & Coverage Gaps</h4>
                           {predOut.analysis.units.map((u, i) => (
-                            <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem", padding: "4px 0", borderBottom: "1px solid var(--border)" }}>
+                            <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem", padding: "6px 0", borderBottom: "1px solid var(--border)" }}>
                               <span>Unit {u.unit} — {u.title}</span>
-                              <span style={{ color: "var(--muted)" }}>{u.questions} Qs · {u.marks}m · {u.covered}/{u.total_topics} seen</span>
+                              <span style={{ color: "var(--muted)" }}>{u.questions} Qs · {u.marks}m · {u.covered}/{u.total_topics}</span>
                             </div>
                           ))}
                           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
@@ -505,29 +542,34 @@ export default function App() {
                         <div className="card">
                           <h4 style={{ marginTop: 0 }}>Repeated Questions Across Papers</h4>
                           {predOut.analysis.repeated.map((r, i) => (
-                            <div key={i} style={{ fontSize: "0.88rem", padding: "6px 0", borderBottom: "1px solid var(--border)" }}>
-                              {r.text} <span className="pill">{r.years.join(", ")}</span>
+                            <div key={i} style={{ fontSize: "0.88rem", padding: "7px 0", borderBottom: "1px solid var(--border)" }}>
+                              {r.text} <span className="pill" style={{ background: "rgba(245,158,11,0.14)", color: "#fcd34d" }}>{r.years.join(", ")}</span>
                             </div>
                           ))}
                         </div>
                       )}
 
                       <div className="card">
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
                           <h4 style={{ margin: 0 }}>Predicted Practice Question Paper</h4>
                           <button className="btn btn-ghost" onClick={() => setShowAnswers(!showAnswers)}>
                             {showAnswers ? "Hide Model Answers" : "Show Model Answers"}
                           </button>
                         </div>
                         {predOut.paper.sections.map((sec, si) => (
-                          <div key={si} style={{ marginBottom: 16 }}>
-                            <h4 style={{ color: "#93c5fd", marginBottom: 4 }}>{sec.name}</h4>
+                          <div key={si} style={{ marginBottom: 18 }}>
+                            <h4 style={{ color: "#fcd34d", marginBottom: 4 }}>{sec.name}</h4>
                             {sec.instructions && <p style={{ fontSize: "0.84rem", color: "var(--muted)", marginTop: 0 }}>{sec.instructions}</p>}
                             {sec.questions.map((q, qi) => (
-                              <div key={qi} style={{ padding: "8px 0", borderBottom: "1px solid var(--border)", fontSize: "0.9rem" }}>
-                                <div><b>Q{q.no}.</b> {q.text} <span style={{ color: "var(--muted)" }}>[{q.marks} marks · Unit {q.unit}]</span></div>
+                              <div key={qi} style={{ padding: "10px 0", borderBottom: "1px solid var(--border)", fontSize: "0.9rem" }}>
+                                <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                                  <span><b>Q{q.no}.</b> {q.text}</span>
+                                  <span className="pill" style={{ background: "rgba(255,255,255,0.06)", color: "#cbd5e1", flexShrink: 0 }}>
+                                    {q.marks}m · U{q.unit}
+                                  </span>
+                                </div>
                                 {showAnswers && q.answer && (
-                                  <div style={{ marginTop: 6, color: "#86efac", fontSize: "0.84rem" }}>Answer: {q.answer}</div>
+                                  <div style={{ marginTop: 6, color: "#6ee7b7", fontSize: "0.84rem" }}>Answer: {q.answer}</div>
                                 )}
                               </div>
                             ))}
@@ -540,15 +582,31 @@ export default function App() {
               )}
 
               {page === "visual" && (
-                <div className="card">
-                  <h3 style={{ marginTop: 0 }}>Visual Learning Studio</h3>
-                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
-                    <select value={infoCfg.theme} onChange={(e) => setInfoCfg({ ...infoCfg, theme: e.target.value })}>
-                      {["Minimal Academic", "Modern Gradient", "Scientific Illustration", "Corporate Professional", "Colorful Educational"].map((t) => <option key={t}>{t}</option>)}
-                    </select>
-                    <select value={infoCfg.aspect} onChange={(e) => setInfoCfg({ ...infoCfg, aspect: e.target.value })}>
-                      {["Portrait 9:16", "Square 1:1", "Landscape 16:9"].map((a) => <option key={a}>{a}</option>)}
-                    </select>
+                <div className="card" style={{ borderTop: "2px solid #ec4899" }}>
+                  <span className="pill" style={{ background: "rgba(236,72,153,0.14)", color: "#f9a8d4" }}>MODULE 03</span>
+                  <h2 style={{ margin: "6px 0 14px", fontSize: "1.3rem" }}>Visual Learning Studio</h2>
+
+                  <div className="swatch-grid">
+                    {INFO_THEMES.map((t) => (
+                      <button
+                        key={t.name}
+                        className={`swatch-card ${infoCfg.theme === t.name ? "active" : ""}`}
+                        onClick={() => setInfoCfg({ ...infoCfg, theme: t.name })}
+                      >
+                        <div className="swatch-bar" style={{ background: t.grad }} />
+                        <div style={{ fontSize: "0.83rem", fontWeight: 500 }}>{t.name}</div>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 18 }}>
+                    <div className="seg-group">
+                      {["Portrait 9:16", "Square 1:1", "Landscape 16:9"].map((a) => (
+                        <button key={a} className={`seg-btn ${infoCfg.aspect === a ? "active" : ""}`} onClick={() => setInfoCfg({ ...infoCfg, aspect: a })}>
+                          {a}
+                        </button>
+                      ))}
+                    </div>
                     <input
                       type="text"
                       placeholder="Optional focus topic..."
@@ -557,16 +615,18 @@ export default function App() {
                     />
                     <button
                       className="btn"
+                      style={{ "--btn-bg": "#db2777" }}
                       disabled={busy || !selectedDoc}
                       onClick={() => runPost("/api/infographic", { doc_name: selectedDoc, ...infoCfg }, setInfoOut)}
                     >
                       {busy ? <Loader2 size={15} /> : <Sparkles size={15} />} Generate Infographic
                     </button>
                   </div>
+
                   {infoOut && (
                     <div>
                       {infoOut.note && <div style={{ fontSize: "0.82rem", color: "var(--muted)", marginBottom: 10 }}>{infoOut.note}</div>}
-                      <img src={`data:image/png;base64,${infoOut.image_b64}`} alt="Infographic" style={{ maxWidth: "100%", borderRadius: 10, border: "1px solid var(--border)" }} />
+                      <img src={`data:image/png;base64,${infoOut.image_b64}`} alt="Infographic" style={{ maxWidth: "100%", borderRadius: 12, border: "1px solid var(--border)" }} />
                       <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
                         <a className="btn btn-ghost" href={`data:image/png;base64,${infoOut.image_b64}`} download="infographic.png" style={{ textDecoration: "none" }}>
                           <Download size={15} /> Download PNG
@@ -581,29 +641,48 @@ export default function App() {
               )}
 
               {page === "trailer" && (
-                <div className="card">
-                  <h3 style={{ marginTop: 0 }}>AI Learning Trailer Studio</h3>
-                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
-                    <select value={vidCfg.style} onChange={(e) => setVidCfg({ ...vidCfg, style: e.target.value })}>
-                      {["Cinematic Academic", "Futuristic Technology", "Minimal Educational", "Documentary Style"].map((s) => <option key={s}>{s}</option>)}
-                    </select>
-                    <select value={vidCfg.duration} onChange={(e) => setVidCfg({ ...vidCfg, duration: Number(e.target.value) })}>
-                      {[15, 30, 45, 60].map((d) => <option key={d} value={d}>{d}s</option>)}
-                    </select>
+                <div className="card" style={{ borderTop: "2px solid #06b6d4" }}>
+                  <span className="pill" style={{ background: "rgba(6,182,212,0.14)", color: "#67e8f9" }}>MODULE 04</span>
+                  <h2 style={{ margin: "6px 0 14px", fontSize: "1.3rem" }}>AI Learning Trailer Studio</h2>
+
+                  <div className="swatch-grid">
+                    {VIDEO_STYLES.map((s) => (
+                      <button
+                        key={s.name}
+                        className={`swatch-card ${vidCfg.style === s.name ? "active" : ""}`}
+                        style={vidCfg.style === s.name ? { borderColor: "#06b6d4", background: "rgba(6,182,212,0.1)" } : undefined}
+                        onClick={() => setVidCfg({ ...vidCfg, style: s.name })}
+                      >
+                        <div className="swatch-bar" style={{ background: s.grad }} />
+                        <div style={{ fontSize: "0.83rem", fontWeight: 500 }}>{s.name}</div>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 18 }}>
+                    <div className="seg-group">
+                      {[15, 30, 45, 60].map((d) => (
+                        <button key={d} className={`seg-btn ${vidCfg.duration === d ? "active" : ""}`} onClick={() => setVidCfg({ ...vidCfg, duration: d })}>
+                          {d}s
+                        </button>
+                      ))}
+                    </div>
                     <input type="text" placeholder="Custom title (optional)" value={vidCfg.title} onChange={(e) => setVidCfg({ ...vidCfg, title: e.target.value })} />
                     <input type="text" placeholder="Custom subtitle (optional)" value={vidCfg.subtitle} onChange={(e) => setVidCfg({ ...vidCfg, subtitle: e.target.value })} />
                     <button
                       className="btn"
+                      style={{ "--btn-bg": "#0891b2" }}
                       disabled={busy || !selectedDoc}
                       onClick={() => runPost("/api/video", { doc_name: selectedDoc, ...vidCfg }, setVidOut)}
                     >
                       {busy ? <Loader2 size={15} /> : <Sparkles size={15} />} Generate Trailer
                     </button>
                   </div>
+
                   {vidOut && (
                     <div>
                       {vidOut.note && <div style={{ fontSize: "0.82rem", color: "var(--muted)", marginBottom: 10 }}>{vidOut.note}</div>}
-                      <video controls src={`${API}/api/file?path=${encodeURIComponent(vidOut.video_path)}`} style={{ width: "100%", borderRadius: 10 }} />
+                      <video controls src={`${API}/api/file?path=${encodeURIComponent(vidOut.video_path)}`} style={{ width: "100%", borderRadius: 12, border: "1px solid var(--border)" }} />
                       <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
                         <a className="btn btn-ghost" href={`${API}/api/file?path=${encodeURIComponent(vidOut.video_path)}`} download="trailer.mp4" style={{ textDecoration: "none" }}>
                           <Download size={15} /> Download MP4
@@ -614,7 +693,7 @@ export default function App() {
                           </button>
                         )}
                       </div>
-                      {vidOut.script && <div className="prose" style={{ marginTop: 14, padding: 14, background: "#0b0e14", borderRadius: 8 }}>{vidOut.script}</div>}
+                      {vidOut.script && <div className="prose" style={{ marginTop: 14, padding: 16, background: "#0b0d14", borderRadius: 10, border: "1px solid var(--border)" }}>{vidOut.script}</div>}
                     </div>
                   )}
                 </div>
