@@ -21,8 +21,15 @@ def _tokens(s):
 
 def extract_syllabus(text, n_units):
     data = llm_service.chat_json(pt.syllabus_prompt(sample_context(text, 12000), n_units), pt.SYSTEM_STUDY, 0.1, 3000)
+    raw_units = data.get("units", data) if isinstance(data, dict) else data
+    if isinstance(raw_units, dict):
+        raw_units = list(raw_units.values())
     units = []
-    for i, u in enumerate(data.get("units", []), 1):
+    for i, u in enumerate(raw_units if isinstance(raw_units, list) else [], 1):
+        if isinstance(u, str):
+            u = {"unit": i, "title": u, "topics": [u]}
+        if not isinstance(u, dict):
+            continue
         topics = [str(t).strip() for t in u.get("topics", []) if str(t).strip()]
         if topics:
             units.append({"unit": int(u.get("unit", i)) if str(u.get("unit", i)).isdigit() else i,
