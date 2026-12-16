@@ -8,7 +8,10 @@ plotly>=5.20
 reportlab>=4.1
 pillow>=10.1
 moviepy==1.0.3
-imageio-ffmpeg>=0.4.9
+imageio-ffmpeg
+fastapi
+uvicorn
+python-multipart
 numpy>=1.26
 python-dotenv>=1.0
 requests>=2.31
