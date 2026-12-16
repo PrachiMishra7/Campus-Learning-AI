@@ -1,5 +1,7 @@
 """Campus Learning AI - one Streamlit app, four Generative-AI modules, shared document manager."""
+import json
 import time
+from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
@@ -21,8 +23,13 @@ st.set_page_config(page_title="Campus Learning AI", page_icon="🎓", layout="wi
 CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
 html, body, [class*="css"] { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
 .stApp { background-color: #0b0d12; color: #f8fafc; }
+.block-container > div { animation: fadeInUp 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
 #MainMenu, footer { visibility: hidden; }
 header[data-testid="stHeader"] { background: transparent; }
 .block-container { padding-top: 1.75rem; padding-bottom: 3rem; max-width: 1200px; }
@@ -45,9 +52,14 @@ h1, h2, h3, h4 { color: #f8fafc !important; letter-spacing: -0.025em; font-weigh
     background-color: #161922;
     border: 1px solid #232734;
     min-height: 175px;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
-.mod-card:hover { border-color: #3b82f6; background-color: #1a1e29; }
+.mod-card:hover {
+    transform: translateY(-3px);
+    border-color: #3b82f6;
+    background-color: #1a1e29;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
 .mod-card .num { color: #60a5fa; font-weight: 600; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
 .mod-card .ic { font-size: 1.6rem; margin: 6px 0 4px; }
 .mod-card h4 { margin: 4px 0 6px; color: #f9fafb; font-size: 1.05rem; }
@@ -107,15 +119,81 @@ div[data-testid="stExpander"], .stTabs [data-baseweb="tab-panel"] {
 """
 st.markdown(CSS, unsafe_allow_html=True)
 
-PAGES = ["🏠 Home Dashboard", "📚 Smart Summarizer & Quiz Generator", "📝 End-Sem Question Predictor",
-         "🎨 AI Infographic Generator", "🎬 AI Video Trailer Generator", "ℹ️ About Project"]
+PAGES = ["Overview", "Study Assistant", "Exam Predictor",
+         "Visual Studio", "Trailer Studio", "About"]
 
 # ---------------------------------------------------------------- state
+_CACHE_FILE = Path(__file__).resolve().parent / "generated" / ".session_cache.json"
 DEFAULTS = {"docs": {}, "active_doc": None, "doc_sigs": set(), "stats": dict(documents=0, quizzes=0, papers=0, infographics=0, videos=0),
             "recent": [], "summary": None, "quiz": None, "m2": {}, "info": None, "video": None}
+
+
+def _load_state():
+    if "_loaded_cache" in st.session_state:
+        return
+    st.session_state["_loaded_cache"] = True
+    if _CACHE_FILE.exists():
+        try:
+            data = json.loads(_CACHE_FILE.read_text(encoding="utf-8"))
+            st.session_state.docs = data.get("docs", {})
+            st.session_state.active_doc = data.get("active_doc")
+            st.session_state.doc_sigs = set(data.get("doc_sigs", []))
+            st.session_state.stats.update(data.get("stats", {}))
+            st.session_state.recent = data.get("recent", [])
+            if data.get("page") in PAGES:
+                st.session_state.page = data["page"]
+            for key in ("summary", "quiz", "m2"):
+                if key in data and data[key] is not None:
+                    st.session_state[key] = data[key]
+        except Exception:
+            pass
+
+
+def _save_state():
+    try:
+        _CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "docs": st.session_state.docs,
+            "active_doc": st.session_state.active_doc,
+            "doc_sigs": list(st.session_state.doc_sigs),
+            "stats": st.session_state.stats,
+            "recent": st.session_state.recent,
+            "page": st.session_state.page,
+            "summary": st.session_state.summary,
+            "quiz": st.session_state.quiz,
+            "m2": st.session_state.m2,
+        }
+        _CACHE_FILE.write_text(json.dumps(payload, ensure_ascii=False, default=str), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def _seed_sample_data():
+    sample_dir = Path(__file__).resolve().parent / "sample_input"
+    if not sample_dir.exists():
+        return
+    for p in sorted(sample_dir.glob("*.txt")):
+        try:
+            text = p.read_text(encoding="utf-8")
+            st.session_state.docs[p.name] = dict(
+                text=text, size=len(text.encode("utf-8")), type="TXT", status="Sample ✅", chars=len(text)
+            )
+            st.session_state.doc_sigs.add(f"{p.name}:{len(text.encode('utf-8'))}")
+        except Exception:
+            pass
+    if st.session_state.docs:
+        st.session_state.active_doc = next(iter(st.session_state.docs))
+        st.session_state.stats["documents"] = len(st.session_state.docs)
+        st.session_state.recent.append(f"{time.strftime('%H:%M')} · Seed · Loaded {len(st.session_state.docs)} sample documents")
+        _save_state()
+
+
 for k, v in DEFAULTS.items():
     if k not in st.session_state:
         st.session_state[k] = v
+_load_state()
+if not st.session_state.docs and not _CACHE_FILE.exists():
+    _seed_sample_data()
 if "page" not in st.session_state:
     st.session_state.page = PAGES[0]
 
@@ -123,6 +201,7 @@ if "page" not in st.session_state:
 def log(kind, label):
     st.session_state.recent.insert(0, f"{time.strftime('%H:%M')} · {kind} · {label}")
     st.session_state.recent = st.session_state.recent[:8]
+    _save_state()
 
 
 def header(icon, title, sub):
@@ -159,6 +238,7 @@ def ingest(uploaded) -> bool:
     st.session_state.active_doc = uploaded.name
     st.session_state.stats["documents"] += 1
     log("Document", uploaded.name)
+    _save_state()
     return True
 
 
@@ -194,28 +274,29 @@ def document_panel(key, allow_upload=True):
 # ---------------------------------------------------------------- pages
 def go(page):
     st.session_state.page = page
+    _save_state()
 
 
 def page_home():
-    st.markdown('<div class="hero"><h1>🎓 Welcome to Campus Learning AI</h1><p>One platform, four Generative-AI study tools: '
-                'summaries & quizzes, exam prediction, infographics and trailer videos - all from your own documents.</p></div>',
+    st.markdown('<div class="hero"><h1>Campus Learning AI</h1><p>Turn lecture notes, syllabi, and past papers into '
+                'structured summaries, adaptive quizzes, exam predictions, infographics, and video trailers.</p></div>',
                 unsafe_allow_html=True)
     s = st.session_state.stats
     cols = st.columns(5)
     for c, (lab, key) in zip(cols, [("Documents", "documents"), ("Quizzes", "quizzes"), ("Question papers", "papers"),
                                     ("Infographics", "infographics"), ("Videos", "videos")]):
-        c.markdown(f'<div class="stat"><b>{s[key]}</b><span>{lab} processed/generated</span></div>', unsafe_allow_html=True)
+        c.markdown(f'<div class="stat"><b>{s[key]}</b><span>{lab}</span></div>', unsafe_allow_html=True)
     st.write("")
-    cards = [("MODULE 1", "📚", "Smart Study Assistant", "Upload notes, get 5 kinds of summaries and an interactive scored quiz.", PAGES[1]),
-             ("MODULE 2", "📝", "AI Examination Predictor", "Analyse past papers + syllabus, see topic charts, get a practice paper.", PAGES[2]),
-             ("MODULE 3", "🎨", "Visual Learning Studio", "Turn a document into a themed, accurately-typeset infographic.", PAGES[3]),
-             ("MODULE 4", "🎬", "AI Learning Trailer Studio", "Generate a script, scenes and a real MP4 educational trailer.", PAGES[4])]
+    cards = [("01", "Study Assistant", "Generate 5 summary formats and interactive scored quizzes from your notes.", PAGES[1]),
+             ("02", "Exam Predictor", "Analyze past papers and syllabi for topic frequency, gaps, and practice papers.", PAGES[2]),
+             ("03", "Visual Studio", "Create themed, cleanly typeset infographics from any uploaded document.", PAGES[3]),
+             ("04", "Trailer Studio", "Produce scripted, multi-scene MP4 educational trailers.", PAGES[4])]
     for row in (cards[:2], cards[2:]):
-        for c, (num, ic, name, desc, page) in zip(st.columns(2), row):
+        for c, (num, name, desc, page) in zip(st.columns(2), row):
             with c:
-                st.markdown(f'<div class="mod-card"><div class="num">{num}</div><div class="ic">{ic}</div><h4>{name}</h4><p>{desc}</p></div>',
+                st.markdown(f'<div class="mod-card"><div class="num">MODULE {num}</div><h4>{name}</h4><p>{desc}</p></div>',
                             unsafe_allow_html=True)
-                st.button("Open module", key=f"open_{num}", on_click=go, args=(page,), use_container_width=True)
+                st.button(f"Open {name}", key=f"open_{num}", on_click=go, args=(page,), use_container_width=True)
     st.write("")
     a, b = st.columns([1, 1])
     with a:
