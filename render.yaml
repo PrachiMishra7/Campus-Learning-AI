@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: campus-learning-ai
+    runtime: docker
+    plan: free
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: IMAGE_API_KEY
+        sync: false

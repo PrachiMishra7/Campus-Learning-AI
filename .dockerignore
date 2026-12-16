@@ -1,0 +1,12 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+.env
+.env.*
+frontend/node_modules
+frontend/dist
+generated/*/*
+!generated/*/.gitkeep
+generated/.session_cache.json
