@@ -83,7 +83,7 @@ def _load_or_seed():
                     "chars": len(text),
                 }
             if STATE["docs"]:
-                STATE["active_doc"] = next(iter(STATE["docs"]))
+                STATE["active_doc"] = "sample_notes.txt" if "sample_notes.txt" in STATE["docs"] else next(iter(STATE["docs"]))
                 STATE["stats"]["documents"] = len(STATE["docs"])
                 STATE["recent"].insert(0, f"Seed · Loaded {len(STATE['docs'])} sample documents")
                 _save_state()

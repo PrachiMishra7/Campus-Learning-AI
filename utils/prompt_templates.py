@@ -33,7 +33,8 @@ def quiz_prompt(text, n, difficulty, qtype):
         "True or False": '"type":"tf","question":"statement","options":["True","False"],"answer":"True or False","explanation":"...","topic":"..."',
         "Short-answer questions": '"type":"short","question":"...","answer":"model answer in 1-3 sentences","keywords":["3-5 key terms"],"explanation":"...","topic":"..."',
     }[qtype]
-    return (f"Create exactly {n} {qtype} at {difficulty} difficulty from the document. Cover different topics. "
+    return (f"Create exactly {n} {qtype} at {difficulty} difficulty testing conceptual understanding of the subject matter. "
+            f"Do NOT ask meta-questions about document structure (e.g. never ask 'Which question asks...' or 'In which line/section...'). Cover different topics. "
             f"Return JSON: {{\"questions\":[{{{fmt}}}]}}\n\nDOCUMENT:\n\"\"\"\n{text}\n\"\"\"")
 
 

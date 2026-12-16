@@ -182,7 +182,7 @@ def _seed_sample_data():
         except Exception:
             pass
     if st.session_state.docs:
-        st.session_state.active_doc = next(iter(st.session_state.docs))
+        st.session_state.active_doc = "sample_notes.txt" if "sample_notes.txt" in st.session_state.docs else next(iter(st.session_state.docs))
         st.session_state.stats["documents"] = len(st.session_state.docs)
         st.session_state.recent.append(f"{time.strftime('%H:%M')} · Seed · Loaded {len(st.session_state.docs)} sample documents")
         _save_state()
