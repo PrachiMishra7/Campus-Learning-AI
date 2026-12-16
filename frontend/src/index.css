@@ -172,3 +172,13 @@ select:focus, input:focus { outline: none; border-color: #6366f1; }
 .tab-btn { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 7px 14px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 0.87rem; }
 .tab-btn:hover { color: var(--text); background: var(--surface-2); }
 .tab-btn.active { color: #fff; background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.35); }
+.studio-split { display: grid; grid-template-columns: 360px 1fr; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .studio-split, .grid-2, .grid-5 { grid-template-columns: 1fr; } }
+.stage-box {
+  min-height: 360px; border-radius: 12px; background: #0a0c12;
+  border: 1px dashed rgba(255,255,255,0.12);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 20px; text-align: center; color: var(--muted);
+}
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.spin { animation: spin 1s linear infinite; }
