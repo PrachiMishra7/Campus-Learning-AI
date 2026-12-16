@@ -241,7 +241,7 @@ def api_predict(req: PredictReq):
     STATE["recent"].insert(0, f"Prediction · {req.syllabus_doc}")
     STATE["recent"] = STATE["recent"][:10]
     _save_state()
-    return {"units": units, "analysis": analysis, "paper": paper}
+    return {"units": units, "analysis": analysis, "paper": paper, "meta": meta, "has_history": bool(all_questions)}
 
 
 @app.post("/api/infographic")
@@ -302,6 +302,24 @@ def api_export_summary(payload: dict):
 def api_export_quiz(payload: dict):
     pdf_bytes = ex.quiz_pdf(payload.get("questions", []), payload.get("title", "Quiz"), with_answers=bool(payload.get("with_answers", False)))
     return Response(content=pdf_bytes, media_type="application/pdf", headers={"Content-Disposition": "attachment; filename=quiz.pdf"})
+
+
+@app.post("/api/export/paper-pdf")
+def api_export_paper(payload: dict):
+    pdf_bytes = ex.paper_pdf(payload["paper"], payload["meta"], bool(payload.get("has_history", False)))
+    return Response(content=pdf_bytes, media_type="application/pdf", headers={"Content-Disposition": "attachment; filename=predicted_paper.pdf"})
+
+
+@app.post("/api/export/paper-key-pdf")
+def api_export_paper_key(payload: dict):
+    pdf_bytes = ex.answer_key_pdf(payload["paper"], payload["meta"])
+    return Response(content=pdf_bytes, media_type="application/pdf", headers={"Content-Disposition": "attachment; filename=paper_answer_key.pdf"})
+
+
+@app.post("/api/export/analysis-pdf")
+def api_export_analysis(payload: dict):
+    pdf_bytes = ex.analysis_pdf(payload["analysis"], payload["meta"], bool(payload.get("has_history", False)))
+    return Response(content=pdf_bytes, media_type="application/pdf", headers={"Content-Disposition": "attachment; filename=topic_analysis.pdf"})
 
 
 @app.get("/api/file")
