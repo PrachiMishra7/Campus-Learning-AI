@@ -1,87 +1,140 @@
-# 🎓 Campus Learning AI
-An integrated Generative-AI learning platform: **one Streamlit app, four AI modules, one shared document manager.**
+# Campus Learning AI
 
-## 1. Introduction
-Campus Learning AI turns a student's own academic documents (PDF, DOCX, PPTX, TXT, CSV) into summaries, quizzes, predicted practice papers, infographics and a trailer video.
+An integrated Generative-AI academic learning platform with a **React + FastAPI SaaS web app** (and a built-in **Streamlit** interface), powered by four AI modules and one shared persistent document workspace.
 
-## 2. Problem statement
-Students spend hours condensing notes, creating practice questions and guessing exam focus areas. Generic chatbots hallucinate and do not produce exportable study material from *their* documents.
+---
 
-## 3. Objectives
-- Ground every output in the uploaded document (no invented facts).
-- Provide four independent GenAI tools behind one dashboard.
-- Produce real, downloadable outputs (TXT, PDF, PNG, MP4).
-- Work with free tools, and degrade gracefully (honest errors + local fallbacks).
+## Core Capabilities
 
-## 4. Features
-| Module | Features |
-|---|---|
-| 1 Smart Study Assistant | 5 summary types · chapter selection · quiz (5/10/15/20 Qs, Easy/Medium/Hard, MCQ / True-False / Short) · one-question-at-a-time UI · score, accuracy, topics to revise · TXT/PDF/quiz/answer-key downloads |
-| 2 AI Examination Predictor | syllabus + past-paper upload · question extraction · topic frequency & repeated questions · syllabus coverage gaps · Plotly dashboard · predicted paper (Section A/B) · unit-wise 2/5/10-mark questions · paper + answer key + analysis PDFs |
-| 3 Visual Learning Studio | LLM content plan · AI or local illustration · Pillow typesetting (always-correct spelling) · 5 themes · 3 aspect ratios · PNG + PDF |
-| 4 AI Learning Trailer Studio | LLM script + scenes · real MP4 via MoviePy/Pillow · 4 styles · 15/30/45/60 s · zoom/pan, text fades, crossfade/fade/slide transitions · optional music · MP4 + script TXT |
+Campus Learning AI transforms your own academic documents (**PDF, DOCX, PPTX, TXT, CSV**) into:
+1. **Structured Summaries & Interactive Scored Quizzes**
+2. **Exam Trend Analysis & Predicted Practice Question Papers**
+3. **Themed, Accurately-Typeset Educational Infographics (PNG & PDF)**
+4. **Multi-Scene Educational Trailer Videos (MP4 & Script)**
 
-## 5. Technology stack
-Streamlit · Python 3.10+ · Groq API (`llama-3.3-70b-versatile`) · PyMuPDF · python-docx · python-pptx · pandas · Plotly · ReportLab · Pillow · MoviePy 1.0.3 · Hugging Face Inference API (optional images).
+Every workspace starts pre-seeded with ready-to-test academic files in `sample_input/` and automatically persists uploaded documents, stats, and activity across refreshes (`generated/.session_cache.json`).
 
-## 6. Architecture
+---
+
+## Modules Overview
+
+| Module | Name | Features | Exports |
+|---|---|---|---|
+| **01** | **Study Assistant** | 5 summary modes (*Quick Summary*, *Detailed Summary*, *Exam-Oriented Notes*, *Bullet-Point Revision Notes*, *Unit-Wise Summary*) · chapter/section scoping · interactive quiz (5/10/15/20 Qs; *Easy/Medium/Hard*; *MCQ / True-False / Short-answer*) · automatic grading, scorecards, explanations & topics to revise | Summary `.pdf` / `.txt`, Quiz `.pdf`, Answer Key `.pdf` |
+| **02** | **Exam Predictor** | Syllabus unit/topic extraction · past-paper question extraction · topic frequency & marks analysis · unit-wise breakdown · syllabus coverage gaps · repeated-question detection · customizable paper metadata (*Subject, Course Code, Marks, Duration*) · Section A/B predicted paper + model answers | Predicted Paper `.pdf`, Answer Key `.pdf`, Topic Analysis `.pdf` |
+| **03** | **Visual Studio** | LLM content planner · AI illustration (Hugging Face FLUX) with built-in offline artwork fallback · Pillow layout engine with auto-fit typography · 5 themes (*Minimal Academic, Modern Gradient, Scientific Illustration, Corporate Professional, Colorful Educational*) · 3 aspect ratios (*9:16, 1:1, 16:9*) · optional focus topic | High-res `.png` & `.pdf` |
+| **04** | **Trailer Studio** | LLM scene & script planner · 4 visual styles (*Cinematic Academic, Futuristic Technology, Minimal Educational, Documentary Style*) · 15/30/45/60s durations · custom title/subtitle · MoviePy + Pillow rendering with transitions & optional music | `.mp4` video & `.txt` script |
+
+---
+
+## Architecture
+
+```text
+campus-learning-ai/
+├── frontend/               # React + Vite + Framer Motion + Lucide SaaS UI
+├── backend/main.py         # FastAPI REST API wrapping all Python modules & exports
+├── app.py                  # Standalone Streamlit UI (alternative interface)
+├── modules/
+│   ├── summarizer.py       # Map-reduce document summarisation
+│   ├── quiz_generator.py   # Quiz generation, validation & grading
+│   ├── question_predictor.py # Syllabus extraction, paper analysis & prediction
+│   ├── infographic_generator.py # Content plan + Pillow infographic composition
+│   └── video_generator.py  # Trailer scene planning & script builder
+├── services/
+│   ├── llm_service.py      # Groq API client with retries & JSON repair
+│   ├── document_processor.py # PDF, DOCX, PPTX, TXT, CSV text extraction
+│   ├── image_service.py    # Hugging Face Inference API + offline fallback art
+│   ├── video_service.py    # MoviePy + Pillow MP4 renderer
+│   └── export_service.py   # ReportLab PDF generators
+├── utils/                  # Prompt templates, chunking, font & wrapping helpers
+├── sample_input/           # Pre-seeded notes, syllabus, and 2023/2024 past papers
+├── tests/                  # Smoke & UI automated tests
+├── config.py               # Environment & path configuration
+└── requirements.txt        # Python dependencies
 ```
- app.py (Streamlit UI, session state, shared document manager)
-   ├── modules/    summarizer · quiz_generator · question_predictor · infographic_generator · video_generator
-   ├── services/   llm_service (Groq) · document_processor · image_service · video_service · export_service
-   └── utils/      text_chunker · prompt_templates · helpers
- Uploaded file → extract text → chunk → LLM (JSON/Markdown) → Python post-processing → UI + export
-```
 
-## 7. Module notes
-- **Large documents** are chunked (`utils/text_chunker.py`) and condensed map-reduce style.
-- **Module 2** uses the LLM only to *extract* units/topics/questions; frequency, matching and repeated-question detection are plain Python so results are explainable. Without past papers it clearly switches to *syllabus-based practice*.
-- **Module 3/4** never ask an image model to write text. Text is drawn with Pillow, so spelling is always correct.
-- If the image API is missing/failing, a local generated illustration is used **and the UI tells you**.
+---
 
-## 8. Installation
-```bash
+## Installation
+
+### 1. Python Environment
+```powershell
+cd campus-learning-ai
 python -m venv .venv
-# Windows:  .venv\Scripts\activate          macOS/Linux:  source .venv/bin/activate
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## 9. Environment variables
-```bash
-cp .env.example .env        # Windows: copy .env.example .env
+### 2. Environment Variables
+```powershell
+copy .env.example .env          # macOS/Linux: cp .env.example .env
 ```
 Edit `.env`:
-```
-GROQ_API_KEY=...            # free key: https://console.groq.com/keys
-IMAGE_API_KEY=...           # optional: Hugging Face token (https://huggingface.co/settings/tokens)
+```env
+GROQ_API_KEY=gsk_...                    # Required: https://console.groq.com/keys
+GROQ_MODEL=openai/gpt-oss-120b          # Or openai/gpt-oss-20b for faster responses
+IMAGE_API_KEY=hf_...                    # Optional: https://huggingface.co/settings/tokens
 ```
 
-## 10. Run
-```bash
+### 3. Frontend Dependencies
+```powershell
+cd frontend
+npm install
+```
+
+---
+
+## Running the App
+
+### Option A: React + FastAPI SaaS App (Recommended)
+Open two terminals inside `campus-learning-ai/`:
+
+**Terminal 1 — FastAPI Backend (`http://localhost:8000`):**
+```powershell
+python -m uvicorn backend.main:app --reload --port 8000
+```
+
+**Terminal 2 — React Frontend (`http://localhost:5173`):**
+```powershell
+cd frontend
+npm run dev
+```
+
+### Option B: Streamlit App (`http://localhost:8501`)
+```powershell
 streamlit run app.py
 ```
-Open http://localhost:8501. Try `sample_input/` files (notes, syllabus, two past papers).
 
-Self-tests (no API key needed): `python tests/smoke_test.py` and `python tests/ui_test.py`.
+---
 
-## 11. Screenshots
-Save 4 screenshots in `screenshots/` as `01_summarizer_quiz.png`, `02_question_predictor.png`, `03_infographic.png`, `04_video_trailer.png` (plus optional `00_dashboard.png`), then run `python generate_report.py` to rebuild `Campus_Learning_AI_Project_Report.pdf` with them embedded.
+## API Endpoints (FastAPI)
 
-## 12. Limitations
-- Scanned/image-only PDFs are not OCR'd. Very long documents are sampled/chunked, so tiny details may be missed.
-- Predictions are heuristic practice material, **not** the real exam.
-- Topic matching is keyword-based; unusual wording can be mismatched.
-- Short-answer quiz grading is keyword-based.
-- Video has no music unless you add a licensed file to `assets/music/`; rendering a 60 s video takes ~1-3 minutes on a laptop.
-- Free API tiers have rate limits.
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/health` | Validates Groq API key and active model |
+| `GET` | `/api/state` | Returns loaded documents, sections, stats, and recent activity |
+| `POST` | `/api/upload` | Uploads and extracts text from PDF/DOCX/PPTX/TXT/CSV |
+| `POST` | `/api/summarize` | Generates summary for a document or specific section |
+| `POST` | `/api/quiz` | Generates MCQ / True-False / Short-answer quiz |
+| `POST` | `/api/quiz/grade` | Grades submitted quiz answers and returns topics to revise |
+| `POST` | `/api/predict` | Runs syllabus + past-paper analysis and generates a practice paper |
+| `POST` | `/api/infographic` | Generates PNG + PDF infographic |
+| `POST` | `/api/video` | Renders MP4 trailer video and script |
+| `POST` | `/api/export/*` | Streams downloadable PDFs (`summary-pdf`, `quiz-pdf`, `paper-pdf`, `paper-key-pdf`, `analysis-pdf`) |
 
-## 13. Future enhancements
-OCR for scans · embeddings/FAISS retrieval · AI narration (TTS) · user accounts and saved history · LLM-graded short answers.
+---
 
-## 14. References
-Streamlit, Groq, MoviePy, ReportLab, Pillow, PyMuPDF documentation; Hugging Face Inference API; Lewis et al., *Retrieval-Augmented Generation*, NeurIPS 2020.
+## Tests
 
-## Troubleshooting
-- *"GROQ_API_KEY is missing"* → create `.env` and restart Streamlit.
-- *MP4 won't render* → `pip install --upgrade imageio-ffmpeg` (bundles ffmpeg).
-- *Rate limit* → wait a minute; the app auto-retries.
+```powershell
+python tests/smoke_test.py
+python tests/ui_test.py
+```
+
+---
+
+## Limitations & Troubleshooting
+- Scanned/image-only PDFs are not OCR'd; very large documents are automatically chunked/condensed.
+- Exam predictions are heuristic study practice material, **not** actual exam questions.
+- **404 `model_not_found`**: Check which models are enabled on your Groq key and update `GROQ_MODEL` in `.env`.
+- **MP4 fails to render**: Ensure `moviepy==1.0.3` and `imageio-ffmpeg` are installed in the active `.venv`.
