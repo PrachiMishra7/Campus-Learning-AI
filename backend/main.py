@@ -120,6 +120,15 @@ class InfographicReq(BaseModel):
     theme: str = "Minimal Academic"
     aspect: str = "Portrait 9:16"
     topic: str = ""
+    title: str = ""
+    subtitle: str = ""
+
+
+class UnitwiseReq(BaseModel):
+    unit: dict
+    marks: int = 5
+    n: int = 3
+    units: List[dict] = []
 
 
 class VideoReq(BaseModel):
@@ -150,6 +159,18 @@ def health():
 @app.get("/api/progress")
 def get_progress():
     return PROGRESS
+
+
+@app.get("/api/gallery")
+def get_gallery():
+    infographics = sorted(config.SUBDIRS["infographics"].glob("*.png"), key=lambda p: p.stat().st_mtime, reverse=True)
+    videos = sorted(config.SUBDIRS["videos"].glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True)
+    summaries = sorted(config.SUBDIRS["summaries"].glob("*.md"), key=lambda p: p.stat().st_mtime, reverse=True)
+    return {
+        "infographics": [{"name": p.name, "path": str(p)} for p in infographics[:12]],
+        "videos": [{"name": p.name, "path": str(p)} for p in videos[:12]],
+        "summaries": [{"name": p.name, "path": str(p)} for p in summaries[:12]],
+    }
 
 
 @app.delete("/api/docs/{doc_name}")
@@ -236,6 +257,11 @@ def api_summarize(req: SummarizeReq):
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         PROGRESS["active"] = False
+    try:
+        out_md = config.SUBDIRS["summaries"] / f"{safe_filename(req.doc_name)}_{timestamp()}.md"
+        out_md.write_text(res, encoding="utf-8")
+    except Exception:
+        pass
     STATE["recent"].insert(0, f"Summary · {req.doc_name}")
     STATE["recent"] = STATE["recent"][:10]
     _save_state()
@@ -251,6 +277,11 @@ def api_quiz(req: QuizReq):
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
     STATE["stats"]["quizzes"] += 1
+    try:
+        out_q = config.SUBDIRS["quizzes"] / f"{safe_filename(req.doc_name)}_{timestamp()}.json"
+        out_q.write_text(json.dumps(questions, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
     STATE["recent"].insert(0, f"Quiz · {req.doc_name}")
     STATE["recent"] = STATE["recent"][:10]
     _save_state()
@@ -289,11 +320,25 @@ def api_predict(req: PredictReq):
     return {"units": units, "analysis": analysis, "paper": paper, "meta": meta, "has_history": bool(all_questions)}
 
 
+@app.post("/api/predict/unitwise")
+def api_unitwise(req: UnitwiseReq):
+    try:
+        qs = qp.generate_unitwise(req.unit, req.marks, req.n, req.units or [req.unit])
+    except Exception as e:
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
+    return {"questions": qs}
+
+
 @app.post("/api/infographic")
 def api_infographic(req: InfographicReq):
     text = _get_text(req.doc_name)
     try:
         plan = ig.build_plan(text, req.topic)
+        if req.title.strip():
+            plan["title"] = req.title.strip()
+        if req.subtitle.strip():
+            plan["subtitle"] = req.subtitle.strip()
         art, note = ig.get_illustration(plan, req.theme, req.aspect)
         img = ig.render_infographic(plan, req.theme, req.aspect, art)
         out_png = config.SUBDIRS["infographics"] / f"{safe_filename(req.doc_name)}_{timestamp()}.png"

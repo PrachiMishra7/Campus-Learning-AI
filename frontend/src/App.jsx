@@ -6,7 +6,7 @@ import {
   BookOpen, FileText, Film, Image as ImageIcon, LayoutDashboard,
   Sparkles, Upload, CheckCircle2, AlertCircle, Loader2, Download,
   Check, X, ArrowRight, ArrowLeft, Layers, Target, Palette, Clapperboard,
-  RotateCcw, Trash2
+  RotateCcw, Trash2, Copy, Clock
 } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? "" : "http://localhost:8000");
@@ -59,6 +59,8 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState({ active: false, pct: 0, msg: "" });
   const [error, setError] = useState("");
+  const [gallery, setGallery] = useState({ infographics: [], videos: [], summaries: [] });
+  const [copied, setCopied] = useState(false);
 
   // Module 1: Study Assistant
   const [studyTab, setStudyTab] = useState("summary");
@@ -70,6 +72,8 @@ export default function App() {
   const [quizStep, setQuizStep] = useState(0);
   const [quizMode, setQuizMode] = useState("quiz");
   const [flipped, setFlipped] = useState(false);
+  const [timedMode, setTimedMode] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(0);
   const [answers, setAnswers] = usePersisted("cl_answers", {});
   const [gradeRes, setGradeRes] = usePersisted("cl_grade", null);
 
@@ -80,9 +84,11 @@ export default function App() {
   const [predMeta, setPredMeta] = useState({ subject: "Machine Learning", code: "CS301", total_marks: 100, duration: "3 Hours" });
   const [predOut, setPredOut] = usePersisted("cl_pred", null);
   const [showAnswers, setShowAnswers] = useState(false);
+  const [unitCfg, setUnitCfg] = useState({ unitIdx: 0, marks: 5, n: 3 });
+  const [unitQs, setUnitQs] = useState([]);
 
   // Module 3: Visual Studio
-  const [infoCfg, setInfoCfg] = useState({ theme: "Minimal Academic", aspect: "Portrait 9:16", topic: "" });
+  const [infoCfg, setInfoCfg] = useState({ theme: "Minimal Academic", aspect: "Portrait 9:16", topic: "", title: "", subtitle: "" });
   const [infoOut, setInfoOut] = useState(null);
 
   // Module 4: Trailer Studio
@@ -91,12 +97,14 @@ export default function App() {
 
   const refreshState = async () => {
     try {
-      const [sRes, hRes] = await Promise.all([
+      const [sRes, hRes, gRes] = await Promise.all([
         fetch(`${API}/api/state`).then((r) => r.json()),
         fetch(`${API}/api/health`).then((r) => r.json()),
+        fetch(`${API}/api/gallery`).then((r) => r.json()),
       ]);
       setState(sRes);
       setHealth(hRes);
+      setGallery(gRes);
       if (!selectedDoc && sRes.active_doc) setSelectedDoc(sRes.active_doc);
       if (!syllabusDoc && sRes.docs.length) {
         const syl = sRes.docs.find((d) => d.name.toLowerCase().includes("syllabus"));
@@ -113,6 +121,20 @@ export default function App() {
   useEffect(() => {
     refreshState();
   }, []);
+
+  useEffect(() => {
+    if (!timedMode || !quiz || gradeRes || quizMode !== "quiz" || timeLeft <= 0) return;
+    const t = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          runPost("/api/quiz/grade", { questions: quiz, answers }, setGradeRes);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [timedMode, quiz, gradeRes, quizMode, timeLeft]);
 
   useEffect(() => {
     if (!busy) {
@@ -436,6 +458,12 @@ export default function App() {
                         </button>
                         {summaryOut && (
                           <>
+                            <button
+                              className="btn btn-ghost"
+                              onClick={() => { navigator.clipboard.writeText(summaryOut); setCopied(true); setTimeout(() => setCopied(false), 1800); }}
+                            >
+                              {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Copied" : "Copy"}
+                            </button>
                             <button className="btn btn-ghost" onClick={() => downloadBlob("/api/export/summary-pdf", { title: selectedDoc, mode: summaryType, text: summaryOut }, "summary.pdf")}>
                               <Download size={15} /> PDF
                             </button>
@@ -470,11 +498,15 @@ export default function App() {
                         <select value={quizCfg.qType} onChange={(e) => setQuizCfg({ ...quizCfg, qType: e.target.value })}>
                           {["Multiple-choice questions", "True or False", "Short-answer questions"].map((t) => <option key={t}>{t}</option>)}
                         </select>
+                        <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.84rem", color: "var(--muted)", cursor: "pointer", padding: "0 6px" }}>
+                          <input type="checkbox" checked={timedMode} onChange={(e) => setTimedMode(e.target.checked)} />
+                          <Clock size={14} /> Timed
+                        </label>
                         <button
                           className="btn"
                           style={{ "--btn-bg": "#10b981" }}
                           disabled={busy || !selectedDoc}
-                          onClick={() => runPost("/api/quiz", { doc_name: selectedDoc, num_questions: quizCfg.num, difficulty: quizCfg.difficulty, q_type: quizCfg.qType, section_index: sectionIdx || null }, (d) => { setQuiz(d.questions); setAnswers({}); setGradeRes(null); setQuizStep(0); })}
+                          onClick={() => runPost("/api/quiz", { doc_name: selectedDoc, num_questions: quizCfg.num, difficulty: quizCfg.difficulty, q_type: quizCfg.qType, section_index: sectionIdx || null }, (d) => { setQuiz(d.questions); setAnswers({}); setGradeRes(null); setQuizStep(0); setTimeLeft(d.questions.length * 45); })}
                         >
                           {busy ? <Loader2 size={15} className="spin" /> : <Sparkles size={15} />} Create Quiz
                         </button>
@@ -554,7 +586,10 @@ export default function App() {
                         <div style={{ background: "#0d1018", padding: 20, borderRadius: 12, border: "1px solid var(--border)" }}>
                           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", color: "var(--muted)", marginBottom: 8 }}>
                             <span>Question {quizStep + 1} of {quiz.length}</span>
-                            <span>{Object.keys(answers).length} answered</span>
+                            <span style={{ display: "flex", gap: 12 }}>
+                              {timedMode && timeLeft > 0 && <span style={{ color: timeLeft < 30 ? "#f87171" : "#6ee7b7" }}><Clock size={12} /> {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, "0")}</span>}
+                              <span>{Object.keys(answers).length} answered</span>
+                            </span>
                           </div>
                           <div className="bar-track" style={{ marginBottom: 16 }}>
                             <div className="bar-fill" style={{ width: `${((quizStep + 1) / quiz.length) * 100}%`, background: "#10b981" }} />
@@ -667,6 +702,16 @@ export default function App() {
 
                       {predTab === "paper" && (
                         <div>
+                          {predOut.paper.important_questions?.length > 0 && (
+                            <div className="card" style={{ marginBottom: 16, background: "rgba(245,158,11,0.08)", borderColor: "rgba(245,158,11,0.3)" }}>
+                              <h4 style={{ margin: "0 0 8px", color: "#fcd34d" }}>High-Priority Questions</h4>
+                              {predOut.paper.important_questions.map((q, i) => (
+                                <div key={i} style={{ fontSize: "0.88rem", padding: "4px 0" }}>
+                                  • {q.text} <span className="pill" style={{ background: "rgba(255,255,255,0.06)", color: "#cbd5e1" }}>U{q.unit}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
                             <button className="btn btn-ghost" onClick={() => setShowAnswers(!showAnswers)}>
                               {showAnswers ? "Hide Model Answers" : "Show Model Answers"}
@@ -730,6 +775,36 @@ export default function App() {
                               </span>
                             ))}
                           </div>
+                          {predOut.units?.length > 0 && (
+                            <div className="card" style={{ marginBottom: 16, background: "#0d1018" }}>
+                              <h4 style={{ marginTop: 0 }}>Unit-Wise Practice Question Bank</h4>
+                              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+                                <select value={unitCfg.unitIdx} onChange={(e) => setUnitCfg({ ...unitCfg, unitIdx: Number(e.target.value) })}>
+                                  {predOut.units.map((u, i) => <option key={i} value={i}>Unit {u.unit}: {u.title}</option>)}
+                                </select>
+                                <select value={unitCfg.marks} onChange={(e) => setUnitCfg({ ...unitCfg, marks: Number(e.target.value) })}>
+                                  {[2, 5, 10].map((m) => <option key={m} value={m}>{m} Marks</option>)}
+                                </select>
+                                <select value={unitCfg.n} onChange={(e) => setUnitCfg({ ...unitCfg, n: Number(e.target.value) })}>
+                                  {[3, 5].map((n) => <option key={n} value={n}>{n} Qs</option>)}
+                                </select>
+                                <button
+                                  className="btn"
+                                  style={{ "--btn-bg": "#d97706" }}
+                                  disabled={busy}
+                                  onClick={() => runPost("/api/predict/unitwise", { unit: predOut.units[unitCfg.unitIdx], marks: unitCfg.marks, n: unitCfg.n, units: predOut.units }, (d) => setUnitQs(d.questions || []))}
+                                >
+                                  <Sparkles size={14} /> Generate Unit Qs
+                                </button>
+                              </div>
+                              {unitQs.map((q, i) => (
+                                <div key={i} style={{ padding: "7px 0", borderBottom: "1px solid var(--border)", fontSize: "0.88rem" }}>
+                                  <b>Q{i + 1}.</b> {q.text} <span className="pill" style={{ background: "rgba(255,255,255,0.06)", color: "#cbd5e1" }}>{q.marks}m</span>
+                                  {q.answer && <div style={{ color: "#6ee7b7", fontSize: "0.82rem", marginTop: 4 }}>Answer: {q.answer}</div>}
+                                </div>
+                              ))}
+                            </div>
+                          )}
                           {predOut.analysis.repeated?.length > 0 && (
                             <>
                               <h4>Repeated Questions Across Papers</h4>
@@ -780,6 +855,20 @@ export default function App() {
                         placeholder="Optional focus topic..."
                         value={infoCfg.topic}
                         onChange={(e) => setInfoCfg({ ...infoCfg, topic: e.target.value })}
+                        style={{ width: "100%", marginBottom: 8 }}
+                      />
+                      <input
+                        type="text"
+                        placeholder="Custom title (optional)"
+                        value={infoCfg.title}
+                        onChange={(e) => setInfoCfg({ ...infoCfg, title: e.target.value })}
+                        style={{ width: "100%", marginBottom: 8 }}
+                      />
+                      <input
+                        type="text"
+                        placeholder="Custom subtitle (optional)"
+                        value={infoCfg.subtitle}
+                        onChange={(e) => setInfoCfg({ ...infoCfg, subtitle: e.target.value })}
                         style={{ width: "100%", marginBottom: 14 }}
                       />
                       <button
@@ -814,6 +903,21 @@ export default function App() {
                       )}
                     </div>
                   </div>
+                  {gallery.infographics?.length > 0 && (
+                    <div style={{ marginTop: 20 }}>
+                      <h4 style={{ marginBottom: 10 }}>Saved Infographics ({gallery.infographics.length})</h4>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 12 }}>
+                        {gallery.infographics.map((g) => (
+                          <a key={g.name} href={`${API}/api/file?path=${encodeURIComponent(g.path)}`} target="_blank" rel="noreferrer" style={{ textDecoration: "none", color: "inherit" }}>
+                            <div className="card" style={{ padding: 8 }}>
+                              <img src={`${API}/api/file?path=${encodeURIComponent(g.path)}`} alt={g.name} style={{ width: "100%", height: 140, objectFit: "cover", borderRadius: 8 }} />
+                              <div style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.name}</div>
+                            </div>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -883,6 +987,19 @@ export default function App() {
                       )}
                     </div>
                   </div>
+                  {gallery.videos?.length > 0 && (
+                    <div style={{ marginTop: 20 }}>
+                      <h4 style={{ marginBottom: 10 }}>Saved Trailers ({gallery.videos.length})</h4>
+                      <div className="grid-2">
+                        {gallery.videos.map((v) => (
+                          <div key={v.name} className="card" style={{ padding: 12 }}>
+                            <video controls src={`${API}/api/file?path=${encodeURIComponent(v.path)}`} style={{ width: "100%", borderRadius: 8 }} />
+                            <div style={{ fontSize: "0.76rem", color: "var(--muted)", marginTop: 6 }}>{v.name}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </motion.div>
