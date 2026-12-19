@@ -188,10 +188,17 @@ def get_state():
         }
         for name, d in STATE["docs"].items()
     ]
+    live_stats = {
+        "documents": len(STATE["docs"]),
+        "quizzes": max(STATE["stats"].get("quizzes", 0), len(list(config.SUBDIRS["quizzes"].glob("*.*"))) - (1 if (config.SUBDIRS["quizzes"] / ".gitkeep").exists() else 0)),
+        "papers": max(STATE["stats"].get("papers", 0), len(list(config.SUBDIRS["papers"].glob("*.*"))) - (1 if (config.SUBDIRS["papers"] / ".gitkeep").exists() else 0)),
+        "infographics": max(STATE["stats"].get("infographics", 0), len(list(config.SUBDIRS["infographics"].glob("*.png")))),
+        "videos": max(STATE["stats"].get("videos", 0), len(list(config.SUBDIRS["videos"].glob("*.mp4")))),
+    }
     return {
         "docs": docs_meta,
         "active_doc": STATE["active_doc"],
-        "stats": STATE["stats"],
+        "stats": live_stats,
         "recent": STATE["recent"],
     }
 
