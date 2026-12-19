@@ -20,7 +20,7 @@ Every workspace starts pre-seeded with ready-to-test academic files in `sample_i
 
 | Module | Name | Features | Exports |
 |---|---|---|---|
-| **01** | **Study Assistant** | 5 summary modes (*Quick Summary*, *Detailed Summary*, *Exam-Oriented Notes*, *Bullet-Point Revision Notes*, *Unit-Wise Summary*) · chapter/section scoping · interactive quiz (5/10/15/20 Qs; *Easy/Medium/Hard*; *MCQ / True-False / Short-answer*) · automatic grading, scorecards, explanations & topics to revise | Summary `.pdf` / `.txt`, Quiz `.pdf`, Answer Key `.pdf` |
+| **01** | **Study Assistant** | 5 summary modes (*Quick Summary*, *Detailed Summary*, *Exam-Oriented Notes*, *Bullet-Point Revision Notes*, *Unit-Wise Summary*) · chapter/section scoping · step-by-step interactive quiz (5/10/15/20 Qs; *Easy/Medium/Hard*; *MCQ / True-False / Short-answer*) · Flashcard flip mode · Retake quiz · automatic grading, scorecards, explanations & topics to revise | Summary `.pdf` / `.txt`, Quiz `.pdf`, Answer Key `.pdf` |
 | **02** | **Exam Predictor** | Syllabus unit/topic extraction · past-paper question extraction · topic frequency & marks analysis · unit-wise breakdown · syllabus coverage gaps · repeated-question detection · customizable paper metadata (*Subject, Course Code, Marks, Duration*) · Section A/B predicted paper + model answers | Predicted Paper `.pdf`, Answer Key `.pdf`, Topic Analysis `.pdf` |
 | **03** | **Visual Studio** | LLM content planner · AI illustration (Hugging Face FLUX) with built-in offline artwork fallback · Pillow layout engine with auto-fit typography · 5 themes (*Minimal Academic, Modern Gradient, Scientific Illustration, Corporate Professional, Colorful Educational*) · 3 aspect ratios (*9:16, 1:1, 16:9*) · optional focus topic | High-res `.png` & `.pdf` |
 | **04** | **Trailer Studio** | LLM scene & script planner · 4 visual styles (*Cinematic Academic, Futuristic Technology, Minimal Educational, Documentary Style*) · 15/30/45/60s durations · custom title/subtitle · MoviePy + Pillow rendering with transitions & optional music | `.mp4` video & `.txt` script |
@@ -121,6 +121,18 @@ streamlit run app.py
 | `POST` | `/api/infographic` | Generates PNG + PDF infographic |
 | `POST` | `/api/video` | Renders MP4 trailer video and script |
 | `POST` | `/api/export/*` | Streams downloadable PDFs (`summary-pdf`, `quiz-pdf`, `paper-pdf`, `paper-key-pdf`, `analysis-pdf`) |
+
+---
+
+## Deployment (Render / Docker)
+
+The repository includes a multi-stage `Dockerfile`, `.dockerignore`, and `render.yaml` to deploy both the React frontend and FastAPI backend as **one single Web Service**:
+
+1. Push your code to GitHub.
+2. In [Render](https://dashboard.render.com), click **New +** → **Blueprint** (or **Web Service** with **Language: Docker**).
+3. Connect `PrachiMishra7/Campus-Learning-AI` (`main` branch).
+4. Set environment variables: `GROQ_API_KEY`, `GROQ_MODEL` (e.g. `openai/gpt-oss-120b`), and optional `IMAGE_API_KEY`.
+5. Click **Deploy**. FastAPI serves the built React app at `/` and the API at `/api/*`.
 
 ---
 
