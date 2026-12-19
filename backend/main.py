@@ -374,7 +374,8 @@ def api_video(req: VideoReq):
     STATE["recent"].insert(0, f"Video · {req.doc_name}")
     STATE["recent"] = STATE["recent"][:10]
     _save_state()
-    return {"video_path": str(video_path), "script": script, "note": note or ""}
+    note_str = " · ".join(note) if isinstance(note, list) else (note or "")
+    return {"video_path": str(video_path), "script": script, "note": note_str}
 
 
 @app.post("/api/quiz/grade")

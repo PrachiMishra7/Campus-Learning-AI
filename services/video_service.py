@@ -7,7 +7,7 @@ import config
 from services import image_service
 from utils.helpers import get_font, wrap_text
 
-W, H, FPS, TR = 1280, 720, 24, 0.6
+W, H, FPS, TR = 960, 540, 15, 0.5
 STYLES = {
     "Cinematic Academic": dict(bg=((10, 14, 40), (70, 30, 110)), accent=(240, 190, 90), text=(250, 248, 240), ov=((0, 0, 0), .42), letterbox=True, lower=False, grid=False),
     "Futuristic Technology": dict(bg=((4, 8, 28), (30, 6, 70)), accent=(0, 230, 255), text=(235, 250, 255), ov=((0, 0, 0), .5), letterbox=False, lower=False, grid=True),
@@ -138,6 +138,6 @@ def render_trailer(scenes, style_name, out_path, progress=None):
     except Exception:
         logger = None
     clip.write_videofile(str(out_path), fps=FPS, codec="libx264", audio_codec="aac", preset="ultrafast",
-                         ffmpeg_params=["-pix_fmt", "yuv420p"], logger=logger, threads=2)
+                         ffmpeg_params=["-pix_fmt", "yuv420p"], logger=logger, threads=1)
     clip.close()
     return out_path, notes
