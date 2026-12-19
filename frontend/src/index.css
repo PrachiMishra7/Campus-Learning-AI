@@ -182,3 +182,50 @@ select:focus, input:focus { outline: none; border-color: #6366f1; }
 }
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 .spin { animation: spin 1s linear infinite; }
+
+@keyframes floatOrb {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(24px, -18px) scale(1.08); }
+}
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes pulseRing {
+  0% { transform: scale(0.92); opacity: 0.7; }
+  70% { transform: scale(1.22); opacity: 0; }
+  100% { transform: scale(1.22); opacity: 0; }
+}
+
+.splash {
+  position: fixed; inset: 0; z-index: 9999;
+  background: radial-gradient(600px 400px at 50% 45%, rgba(99,102,241,0.18), #08090d 70%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+}
+.splash-logo-wrap { position: relative; width: 78px; height: 78px; display: flex; align-items: center; justify-content: center; }
+.splash-ring {
+  position: absolute; inset: -8px; border-radius: 22px;
+  border: 2px solid rgba(99, 102, 241, 0.55);
+  animation: pulseRing 1.5s ease-out infinite;
+}
+.splash-bar { width: 180px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.splash-bar-fill {
+  height: 100%; width: 55%; border-radius: 999px;
+  background: linear-gradient(90deg, #6366f1, #8b5cf6, #06b6d4);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+.ambient-orb {
+  position: fixed; border-radius: 50%; filter: blur(90px);
+  pointer-events: none; z-index: 0; opacity: 0.22;
+  animation: floatOrb 10s ease-in-out infinite;
+}
+.ambient-orb.one { width: 380px; height: 380px; background: #6366f1; top: -120px; left: 220px; }
+.ambient-orb.two { width: 320px; height: 320px; background: #06b6d4; bottom: -100px; right: 80px; animation-delay: -5s; }
+.container { position: relative; z-index: 1; }
+
+.card { transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease; }
+.card:hover { border-color: rgba(255,255,255,0.13); }
+.btn { position: relative; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.28); }
+.btn:hover { box-shadow: 0 6px 22px rgba(99,102,241,0.28); }

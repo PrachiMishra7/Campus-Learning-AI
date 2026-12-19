@@ -53,6 +53,7 @@ function usePersisted(key, initial) {
 
 export default function App() {
   const [page, setPage] = usePersisted("cl_page", "overview");
+  const [booting, setBooting] = useState(true);
   const [state, setState] = useState({ docs: [], active_doc: "", stats: {}, recent: [] });
   const [health, setHealth] = useState({ ok: false, message: "Connecting..." });
   const [selectedDoc, setSelectedDoc] = usePersisted("cl_doc", "");
@@ -120,6 +121,8 @@ export default function App() {
 
   useEffect(() => {
     refreshState();
+    const timer = setTimeout(() => setBooting(false), 1100);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -237,9 +240,37 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <div className="ambient-orb one" />
+      <div className="ambient-orb two" />
+
+      <AnimatePresence>
+        {booting && (
+          <motion.div
+            className="splash"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: 1.03 }}
+            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <div className="splash-logo-wrap">
+              <div className="splash-ring" />
+              <motion.img
+                src="/logo.svg"
+                alt="Campus Learning AI"
+                style={{ width: 68, height: 68, borderRadius: 16 }}
+                initial={{ scale: 0.8, rotate: -6 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              />
+            </div>
+            <div style={{ fontWeight: 700, fontSize: "1.2rem", letterSpacing: "-0.02em" }}>Campus Learning AI</div>
+            <div className="splash-bar"><div className="splash-bar-fill" /></div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-badge">CL</div>
+          <img src="/logo.svg" alt="Campus Learning AI" style={{ width: 28, height: 28, borderRadius: 8 }} />
           <span>Campus Learning</span>
         </div>
 
